@@ -2,33 +2,155 @@
 
 COMP0220 Deep Learning for Robotics and AI coursework (UCL, 2026/27).
 
-We compare text-only, image-only and fused models on the
-[CrisisMMD v2.0](https://crisisnlp.qcri.org/crisismmd) dataset for two tasks:
+We compare text-only, image-only and late-fusion classifiers on the official
+agreed-label splits of [CrisisMMD v2.0](https://arxiv.org/abs/1805.00713)
+(Alam et al., 2018):
 
-| Task | Labels | Train / Val / Test |
+| Task | Classes | Train / Val / Test |
 |---|---|---|
 | A: Informativeness | informative, not_informative | 9,601 / 1,573 / 1,534 |
-| B: Humanitarian | 5 categories | 6,126 / 998 / 955 |
+| B: Humanitarian | affected individuals, infrastructure and utility damage, not humanitarian, other relevant information, rescue/volunteering/donation | 6,126 / 998 / 955 |
 
-Images are encoded once with a frozen ImageNet-pretrained ResNet18 (512-d
-cached features). Text uses 128-d embeddings with a TextCNN or one-layer
-BiLSTM. Fusion concatenates both representations and applies a small MLP.
+Images are encoded once with a frozen ImageNet-pretrained ResNet18 (512-d cached
+features). Text uses 128-d embeddings trained from scratch with a TextCNN or a
+one-layer BiLSTM (both 300-d). Fusion concatenates the two representations and
+applies the same small MLP head used by the unimodal models.
 
-> Work in progress. Setup, commands and results are added as each part lands.
+## Results
+
+All numbers are test-set means over seeds 0, 1 and 2 (± sample standard deviation).
+Models were selected on validation macro-F1; the test split was only used for final runs.
+
+### Part A: informative vs not informative
+
+| Model | Macro-F1 | Accuracy | Informative P / R | Trainable params |
+|---|---|---|---|---|
+| Majority class | 0.402 | 0.671 | 0.671 / 1.000 | 0 |
+| Text, TextCNN | 0.804 ± 0.005 | 0.829 | 0.863 / 0.886 | 1.04 M |
+| Text, BiLSTM | 0.797 ± 0.007 | 0.824 | 0.858 / 0.884 | 1.22 M |
+| Image (ResNet18 features) | 0.787 ± 0.001 | 0.823 | 0.835 / 0.917 | 0.13 M |
+| **Fusion, TextCNN** | **0.866 ± 0.002** | **0.882** | **0.908 / 0.917** | 1.17 M |
+| Fusion, BiLSTM (encoder swap) | 0.860 ± 0.005 | 0.877 | 0.905 / 0.913 | 1.35 M |
+
+### Part B: five humanitarian classes
+
+| Model | Macro-F1 | Weighted-F1 | Accuracy | affected_individuals correct (of 9) |
+|---|---|---|---|---|
+| Majority class | 0.138 | 0.365 | 0.528 | 0 |
+| Text, TextCNN | 0.555 ± 0.045 | 0.729 | 0.734 | 2, 0, 0 |
+| Image | 0.598 ± 0.002 | 0.773 | 0.778 | 0, 0, 0 |
+| Fusion, cross-entropy | 0.682 ± 0.051 | 0.833 | 0.837 | 0, 0, 3 |
+| **Fusion, class-weighted loss** | **0.734 ± 0.007** | 0.830 | 0.829 | **4, 4, 4** |
+
+### Part C1: missing modalities (task A splits)
+
+| Variant | Complete | 25% / 50% text missing | 25% / 50% images missing |
+|---|---|---|---|
+| Simple fusion | 0.863 | 0.845 / 0.825 | 0.842 / 0.822 |
+| Modality dropout (p = 0.15) + indicators | 0.862 | 0.851 / 0.824 | 0.845 / 0.830 |
+| Modality dropout, no indicators (ablation) | 0.864 | 0.854 / 0.824 | 0.848 / 0.834 |
+
+On the examples that actually lost a modality, modality dropout improves macro-F1 by
+up to 2.3 points; the availability indicators do not add anything.
+
+### Environmental impact
+
+45 logged runs used 9.44 Wh measured with CodeCarbon (2.05 gCO2e, range
+1.2-2.8 g), plus an estimated upper bound of 5.2 Wh of start-up overhead outside the
+measured windows. Final training was the largest stage (51%).
+
+Figures: [`results/figures/`](results/figures/); tables: [`results/tables/`](results/tables/).
+
+## Setup
+
+Tested with Python 3.10 and PyTorch 2.11 (CUDA 12.8) on Windows 11, on a laptop with an
+NVIDIA RTX 4050 (6 GB), an Intel Core i5-13500HX and 46 GB RAM. The shell scripts
+need bash (Git Bash on Windows); set `PYTHON` if `python` is not the right interpreter.
+
+```bash
+# 1. PyTorch: pick the command for your platform from https://pytorch.org
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128   # or .../whl/cpu
+# 2. Everything else, plus this package in editable mode
+pip install -r requirements.txt
+pip install -e .
+```
+
+## Reproducing the results
+
+```bash
+python scripts/download_data.py            # official splits (SHA-256 checked) + 12,708 images, ~1.4 GB, resumable
+python scripts/extract_image_features.py   # frozen ResNet18 features -> cache/ (77 s on an RTX 4050)
+bash scripts/run_part_a.sh                 # Part A: 16 runs + summary
+FUSION=fusion_cnn bash scripts/run_part_b.sh   # Part B: 13 runs + summary
+bash scripts/run_part_c.sh                 # Part C1: 3 tuning + 9 final runs
+python scripts/fusion_case_study.py --task A
+python scripts/part_b_analysis.py
+python scripts/part_c_analysis.py
+python scripts/environmental_report.py
+pytest                                     # unit tests
+```
+
+A single configuration can be run directly, for example:
+
+```bash
+python scripts/run_experiment.py --task A --model fusion_cnn --seeds 0 1 2 --run-type final
+python scripts/run_experiment.py --task B --model fusion_cnn --class-weights --seeds 0 1 2 --run-type final
+# CPU-friendly smoke test: 10% of the training data, 2 epochs, test split untouched
+python scripts/run_experiment.py --task A --model text_cnn --run-type debug --fraction 0.1 --max-epochs 2
+```
+
+All runs use Adam (lr 1e-3), batch size 64, at most 20 epochs and early stopping
+on validation macro-F1 with patience 3; final comparisons use seeds 0, 1 and 2.
+The test split is only evaluated for `--run-type final`. Everything also runs on
+a CPU; only feature extraction benefits noticeably from a GPU.
+
+## Outputs
+
+| Path | Content |
+|---|---|
+| `results/runs/runs.csv` | every run (debug, exploratory, final, failed) with runtime, energy (kWh) and emissions (kgCO2e) |
+| `results/runs/<id>/` | config, learning curve and metrics of each run |
+| `results/predictions/<id>_{dev,test}.csv` | per-example class probabilities |
+| `results/tables/` | experiment summary, seed-averaged tables, per-class and case-study tables |
+| `results/figures/` | confusion matrices (median-validation seed), learning curves, analysis figures |
+
+Checkpoints of every run are written to `checkpoints/` (git-ignored). The selected
+checkpoint for each compulsory task (the median-validation seed) is committed:
+
+| Task | File | Run | Test macro-F1 |
+|---|---|---|---|
+| A | `results/checkpoints/task_A_fusion_cnn.pt` | R015 | 0.865 |
+| B | `results/checkpoints/task_B_fusion_cnn_weighted.pt` | R031 | 0.729 |
+
+```bash
+python scripts/evaluate_checkpoint.py results/checkpoints/task_A_fusion_cnn.pt
+```
 
 ## Repository layout
 
 ```
-src/crisismmd/   library code (data, vocabulary, models, training, metrics, run log)
-scripts/         command-line entry points (feature extraction, experiments, reports)
-configs/         experiment configurations
-results/         run log, summary tables and figures (per-example predictions are regenerated)
-report/          report figures and sources
-tests/           unit tests
-data/, cache/    dataset and cached features (git-ignored)
+src/crisismmd/   data, text, features, models, train, metrics, runlog
+scripts/         download, feature extraction, experiments, analysis
+results/         run log, tables, figures, predictions
+tests/           unit tests (pytest)
+data/, cache/    dataset and cached features (git-ignored, see data/README.md)
 ```
+
+## Data provenance
+
+See [data/README.md](data/README.md). In short: the CrisisNLP download site is
+offline, so images come from the Hugging Face mirror (`QCRI/CrisisMMD`, pinned
+revision) and the official agreed-label TSVs from a pinned GitHub mirror, which
+we verified against the Hugging Face annotations.
+
+## References
+
+1. F. Alam, F. Ofli, M. Imran. CrisisMMD: Multimodal Twitter Datasets from Natural Disasters. ICWSM 2018.
+2. F. Ofli, F. Alam, M. Imran. Analysis of Social Media Data using Multimodal Deep Learning for Disaster Response. ISCRAM 2020.
+3. K. He et al. Deep Residual Learning for Image Recognition. CVPR 2016 (torchvision `ResNet18_Weights.IMAGENET1K_V1`).
+4. Y. Kim. Convolutional Neural Networks for Sentence Classification. EMNLP 2014.
+5. CodeCarbon (energy tracking), https://github.com/mlco2/codecarbon
 
 ## Team
 
-- Abdul Azeem Makarim
-- Omar Jawaid
+Abdul Azeem Makarim, Omar Jawaid
