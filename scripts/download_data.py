@@ -3,12 +3,14 @@
 The original CrisisNLP download site is no longer reachable, so we use:
 
 * images and per-event annotations: the QCRI Hugging Face mirror, pinned to the
-  revision recommended by the module team;
+  revision recommended by the module team. Only the images referenced by the task
+  splits are fetched, one file at a time with a rate limiter, because bulk snapshot
+  downloads hit the Hub's API rate limit;
 * task splits: the official ``task_*_text_img_agreed_lab_*.tsv`` files, fetched from
   a public mirror at a pinned commit and verified by SHA-256.
 
 Usage:
-    python scripts/download_data.py            # splits + images (~2 GB)
+    python scripts/download_data.py            # splits + images (~1.5 GB, resumable)
     python scripts/download_data.py --splits-only
 """
 
@@ -18,7 +20,11 @@ import argparse
 import csv
 import hashlib
 import sys
+import threading
+import time
+import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -77,18 +83,78 @@ def read_split(task: str, split: str) -> list[dict[str, str]]:
         return list(csv.DictReader(fh, delimiter="\t"))
 
 
-def download_images() -> None:
-    from huggingface_hub import snapshot_download
+EVENTS = (
+    "california_wildfires", "hurricane_harvey", "hurricane_irma", "hurricane_maria",
+    "iraq_iran_earthquake", "mexico_earthquake", "srilanka_floods",
+)
+REQUESTS_PER_SECOND = 6  # stays well inside the Hub's anonymous rate limit
 
-    print(f"downloading images from {HF_REPO}@{HF_REVISION[:7]} (about 2 GB)")
-    snapshot_download(
-        repo_id=HF_REPO,
-        repo_type="dataset",
-        revision=HF_REVISION,
-        allow_patterns=["data_image/**", "files_individual_events/*", "README.md"],
-        local_dir=RAW_DIR,
-        max_workers=8,
+
+class RateLimiter:
+    """Spaces requests evenly across threads."""
+
+    def __init__(self, per_second: float):
+        self.interval = 1.0 / per_second
+        self.lock = threading.Lock()
+        self.next_time = time.monotonic()
+
+    def wait(self) -> None:
+        with self.lock:
+            now = time.monotonic()
+            delay = self.next_time - now
+            self.next_time = max(now, self.next_time) + self.interval
+        if delay > 0:
+            time.sleep(delay)
+
+
+def fetch(rel_path: str, limiter: RateLimiter, retries: int = 8) -> bool:
+    """Download one repository file into RAW_DIR, backing off on HTTP 429."""
+    target = RAW_DIR / rel_path
+    if target.is_file() and target.stat().st_size > 0:
+        return True
+    target.parent.mkdir(parents=True, exist_ok=True)
+    url = f"https://huggingface.co/datasets/{HF_REPO}/resolve/{HF_REVISION}/{rel_path}"
+    for attempt in range(retries):
+        limiter.wait()
+        try:
+            with urllib.request.urlopen(url, timeout=60) as resp:
+                payload = resp.read()
+            tmp = target.with_suffix(target.suffix + ".part")
+            tmp.write_bytes(payload)
+            tmp.replace(target)
+            return True
+        except urllib.error.HTTPError as err:
+            if err.code == 404:
+                return False
+            wait = int(err.headers.get("Retry-After") or 0) or 30 * (attempt + 1)
+            if err.code != 429:
+                wait = 2 ** attempt
+            time.sleep(wait)
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            time.sleep(2 ** attempt)
+    return False
+
+
+def download_images(workers: int = 6) -> None:
+    """Fetch the per-event annotations and every image used by the task splits."""
+    needed = sorted(
+        {row["image"] for task, sizes in EXPECTED_ROWS.items() for split in sizes for row in read_split(task, split)}
     )
+    files = [f"files_individual_events/{e}_final_data.tsv" for e in EVENTS] + ["README.md"] + needed
+    todo = [f for f in files if not (RAW_DIR / f).is_file()]
+    print(f"{len(needed)} images used by the splits; {len(todo)} files left to download")
+
+    limiter = RateLimiter(REQUESTS_PER_SECOND)
+    failed = []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {pool.submit(fetch, f, limiter): f for f in todo}
+        for i, future in enumerate(as_completed(futures), 1):
+            if not future.result():
+                failed.append(futures[future])
+            if i % 500 == 0 or i == len(todo):
+                print(f"  {i}/{len(todo)} done, {len(failed)} failed", flush=True)
+    if failed:
+        print(f"could not download {len(failed)} files; rerun the script to retry")
 
 
 def check_images() -> None:
