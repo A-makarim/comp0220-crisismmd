@@ -1,0 +1,18 @@
+# Core (install PyTorch first from https://pytorch.org for your CUDA version, or CPU-only)
+torch>=2.2
+torchvision>=0.17
+
+# Data, metrics and plotting
+numpy>=1.24
+pandas>=2.0
+scikit-learn>=1.3
+matplotlib>=3.7
+Pillow>=10.0
+tqdm>=4.65
+PyYAML>=6.0
+
+# Energy and emissions tracking
+codecarbon>=2.3
+
+# Development
+pytest>=7.4
