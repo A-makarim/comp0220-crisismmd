@@ -77,7 +77,7 @@ def main() -> None:
                 "image_ids": [image_ids[i] for i in keep.tolist()],
                 "features": features[keep].clone(),
                 "weights": str(WEIGHTS),
-                "torch_version": torch.__version__,
+                "torch_version": str(torch.__version__),
             },
             FEATURE_CACHE,
         )
