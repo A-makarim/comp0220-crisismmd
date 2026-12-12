@@ -99,6 +99,8 @@ class CrisisDataset(Dataset):
         vocab: Vocabulary,
         image_features: dict[str, torch.Tensor] | None,
         max_len: int = 64,
+        text_avail: torch.Tensor | None = None,
+        image_avail: torch.Tensor | None = None,
     ):
         encoded = [vocab.encode(t, max_len) for t in df["tweet_text"]]
         self.tokens = torch.tensor([ids for ids, _ in encoded], dtype=torch.long)
@@ -115,6 +117,10 @@ class CrisisDataset(Dataset):
         else:
             self.images = torch.zeros(len(df), 0)
 
+        n = len(df)
+        self.text_avail = torch.ones(n) if text_avail is None else text_avail.float()
+        self.image_avail = torch.ones(n) if image_avail is None else image_avail.float()
+
     def __len__(self) -> int:
         return len(self.labels)
 
@@ -123,6 +129,22 @@ class CrisisDataset(Dataset):
             "tokens": self.tokens[idx],
             "lengths": self.lengths[idx],
             "image": self.images[idx],
+            "text_avail": self.text_avail[idx],
+            "image_avail": self.image_avail[idx],
             "y": self.labels[idx],
             "index": torch.tensor(idx),
         }
+
+
+def availability_mask(n: int, missing_rate: float, seed: int) -> torch.Tensor:
+    """0/1 mask with exactly ``round(missing_rate * n)`` zeros at seeded random positions.
+
+    The same (n, rate, seed) always yields the same mask, so every model is evaluated
+    on identical missing inputs.
+    """
+    mask = torch.ones(n)
+    n_missing = round(missing_rate * n)
+    if n_missing:
+        g = torch.Generator().manual_seed(seed)
+        mask[torch.randperm(n, generator=g)[:n_missing]] = 0.0
+    return mask
