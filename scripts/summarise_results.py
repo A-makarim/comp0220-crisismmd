@@ -108,7 +108,8 @@ def summarise(task_key: str, runs: pd.DataFrame) -> pd.DataFrame:
             int(r["seed"]): json.loads((RESULTS_DIR / "runs" / r["experiment_id"] / "history.json").read_text())
             for _, r in group.iterrows()
         }
-        plot_curves(histories, f"Task {task_key}: {config}", FIGURES_DIR / f"curves_{task_key}_{config}.png")
+        if any(histories.values()):  # the majority baseline has no training curve
+            plot_curves(histories, f"Task {task_key}: {config}", FIGURES_DIR / f"curves_{task_key}_{config}.png")
         rows.append(row)
 
     table = pd.DataFrame(rows)
