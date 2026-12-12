@@ -1,0 +1,21 @@
+{
+  "args": {
+    "variant": "dropout",
+    "dropout": 0.15,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "run_type": "final",
+    "max_epochs": 20,
+    "purpose": "Part C1 proposed: modality dropout + availability indicators"
+  },
+  "seed": 1,
+  "variant": {
+    "availability_indicators": true,
+    "dropout": true
+  },
+  "modality_dropout": 0.15,
+  "fusion": "fusion_cnn"
+}

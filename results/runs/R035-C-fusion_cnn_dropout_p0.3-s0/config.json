@@ -1,0 +1,19 @@
+{
+  "args": {
+    "variant": "dropout",
+    "dropout": 0.3,
+    "seeds": [
+      0
+    ],
+    "run_type": "exploratory",
+    "max_epochs": 20,
+    "purpose": "Part C1 tuning of modality dropout rate (validation only)"
+  },
+  "seed": 0,
+  "variant": {
+    "availability_indicators": true,
+    "dropout": true
+  },
+  "modality_dropout": 0.3,
+  "fusion": "fusion_cnn"
+}
