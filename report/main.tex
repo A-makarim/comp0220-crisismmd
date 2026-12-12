@@ -12,6 +12,10 @@
 \graphicspath{{figures/}}
 
 \newcommand{\pmstd}[2]{#1\,{\scriptsize$\pm$#2}}
+% Long class names such as other_relevant_information may break after an underscore.
+\let\oldunderscore\_
+\renewcommand{\_}{\oldunderscore\allowbreak}
+\setlength{\emergencystretch}{1em}
 
 \begin{document}
 
@@ -76,7 +80,7 @@ energy of every run, from the first debug run onwards (Section~\ref{sec:env}).
 \paragraph{Splits and provenance.}
 The CrisisNLP download site referenced in the brief is no longer reachable, and the
 Hugging Face release of CrisisMMD v2.0 only contains the \emph{all-label} splits
-(13{,}608/2{,}237/2{,}237). We therefore took the official agreed-label TSV files from
+(13{,}608 / 2{,}237 / 2{,}237). We therefore took the official agreed-label TSV files from
 a public mirror, pinned by commit and SHA-256, and verified them against the Hugging
 Face per-event annotations: the dev and test splits contain exactly the examples whose
 text and image labels agree, every tweet text matches, and 9{,}594 of the 9{,}601
@@ -332,13 +336,13 @@ people in need is usually costlier than a false alarm, which favours the weighte
 With only nine test examples, the rare-class F1 is itself very noisy: one more correct
 prediction moves it by about 0.1.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{per_class_f1_B.png}
+\includegraphics[width=0.8\textwidth]{per_class_f1_B.png}
 \caption{Per-class test F1 in Part B, classes ordered by frequency. Class weighting
 trades a little F1 on frequent classes for large gains on the rarest one.}
 \label{fig:perclass}
-\end{figure}
+\end{figure*}
 
 \paragraph{Error analysis.} The weighted model's median run makes 161 test errors. Most
 are confusions among \emph{not\_humanitarian}, \emph{other\_relevant\_information} and
@@ -535,12 +539,12 @@ more energy for a lower score, so it is environmentally dominated. On Part B, cl
 weighting costs 0.17\,Wh more than plain fusion (training runs longer before stopping)
 for 5.2 macro-F1 points, about 0.007\,gCO$_2$e per point.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{env_performance_vs_energy.png}
+\includegraphics[width=0.68\textwidth]{env_performance_vs_energy.png}
 \caption{Test macro-F1 against energy for three seeds of each configuration.}
 \label{fig:envperf}
-\end{figure}
+\end{figure*}
 
 \paragraph{Scaling analysis.} We separate three kinds of cost. \emph{Data-dependent}
 costs (feature extraction, tokenisation, training epochs, prediction) scale roughly
