@@ -83,37 +83,89 @@ class MLPHead(nn.Module):
 
 
 class Classifier(nn.Module):
-    """Concatenates the representations of the enabled modalities and classifies them."""
+    """Concatenates the representations of the enabled modalities and classifies them.
 
-    def __init__(self, n_classes: int, cfg: ModelConfig, text_encoder: nn.Module | None, use_image: bool):
+    For Part C1, fusion models can receive per-example availability masks
+    (``text_avail``/``image_avail`` in the batch): a missing modality's representation
+    is replaced by zeros, optional 0/1 availability indicators are appended, and
+    ``modality_dropout`` randomly hides one modality per example during training.
+    """
+
+    def __init__(
+        self,
+        n_classes: int,
+        cfg: ModelConfig,
+        text_encoder: nn.Module | None,
+        use_image: bool,
+        availability_indicators: bool = False,
+        modality_dropout: float = 0.0,
+    ):
         super().__init__()
         if text_encoder is None and not use_image:
             raise ValueError("a model needs at least one modality")
         self.text_encoder = text_encoder
         self.use_image = use_image
+        self.is_fusion = text_encoder is not None and use_image
+        if (availability_indicators or modality_dropout > 0) and not self.is_fusion:
+            raise ValueError("availability indicators and modality dropout apply to fusion models only")
+        self.availability_indicators = availability_indicators
+        self.modality_dropout = modality_dropout
         in_dim = (text_encoder.out_dim if text_encoder is not None else 0) + (FEATURE_DIM if use_image else 0)
-        self.head = MLPHead(in_dim, n_classes, cfg)
+        self.head = MLPHead(in_dim + (2 if availability_indicators else 0), n_classes, cfg)
+
+    def _availability(self, batch: dict[str, torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor]:
+        """Per-example 0/1 availability of text and image, including training-time dropout."""
+        n = batch["y"].shape[0] if "y" in batch else batch["tokens"].shape[0]
+        ones = torch.ones(n, device=batch["tokens"].device)
+        text_av = batch.get("text_avail", ones).float()
+        image_av = batch.get("image_avail", ones).float()
+        if self.training and self.modality_dropout > 0:
+            drop_text = torch.rand(n, device=ones.device) < self.modality_dropout
+            drop_image = torch.rand(n, device=ones.device) < self.modality_dropout
+            # never hide both modalities: keep one of them at random
+            both = drop_text & drop_image
+            keep_text = torch.rand(n, device=ones.device) < 0.5
+            drop_text = drop_text & ~(both & keep_text)
+            drop_image = drop_image & ~(both & ~keep_text)
+            text_av = text_av * (~drop_text).float()
+            image_av = image_av * (~drop_image).float()
+        return text_av, image_av
 
     def forward(self, batch: dict[str, torch.Tensor]) -> torch.Tensor:
         parts = []
+        text_av = image_av = None
+        if self.is_fusion:
+            text_av, image_av = self._availability(batch)
         if self.text_encoder is not None:
-            parts.append(self.text_encoder(batch["tokens"], batch["lengths"]))
+            rep = self.text_encoder(batch["tokens"], batch["lengths"])
+            parts.append(rep * text_av[:, None] if text_av is not None else rep)  # missing -> zeros
         if self.use_image:
-            parts.append(batch["image"])
+            parts.append(batch["image"] * image_av[:, None] if image_av is not None else batch["image"])
+        if self.availability_indicators:
+            parts.append(torch.stack([text_av, image_av], dim=1))
         return self.head(torch.cat(parts, dim=1))
 
 
-def build_model(name: str, vocab_size: int, n_classes: int, cfg: ModelConfig | None = None) -> Classifier:
+def build_model(
+    name: str,
+    vocab_size: int,
+    n_classes: int,
+    cfg: ModelConfig | None = None,
+    *,
+    availability_indicators: bool = False,
+    modality_dropout: float = 0.0,
+) -> Classifier:
     cfg = cfg or ModelConfig()
     text = {
         "cnn": lambda: TextCNN(vocab_size, cfg),
         "bilstm": lambda: BiLSTMEncoder(vocab_size, cfg),
     }
+    extras = {"availability_indicators": availability_indicators, "modality_dropout": modality_dropout}
     if name == "image_mlp":
-        return Classifier(n_classes, cfg, None, use_image=True)
+        return Classifier(n_classes, cfg, None, use_image=True, **extras)
     kind, _, encoder = name.partition("_")
     if kind in ("text", "fusion") and encoder in text:
-        return Classifier(n_classes, cfg, text[encoder](), use_image=kind == "fusion")
+        return Classifier(n_classes, cfg, text[encoder](), use_image=kind == "fusion", **extras)
     raise ValueError(f"unknown model {name!r}; expected one of {MODELS}")
 
 

@@ -52,6 +52,47 @@ def test_parameter_counts_are_reported():
     assert count_trainable(build_model("image_mlp", 50, 2)) == 512 * 256 + 256 + 256 * 2 + 2
 
 
+def test_full_availability_matches_plain_fusion():
+    torch.manual_seed(0)
+    model = build_model("fusion_cnn", vocab_size=50, n_classes=2).eval()
+    batch = make_batch()
+    with torch.no_grad():
+        plain = model(batch)
+        flagged = model(dict(batch, text_avail=torch.ones(4), image_avail=torch.ones(4)))
+    assert torch.allclose(plain, flagged)
+
+
+def test_missing_modality_is_zeroed_and_flagged():
+    model = build_model("fusion_cnn", vocab_size=50, n_classes=2, availability_indicators=True).eval()
+    seen = {}
+    model.head.register_forward_hook(lambda m, inp, out: seen.update(x=inp[0]))
+    batch = make_batch()
+    with torch.no_grad():
+        model(dict(batch, text_avail=torch.tensor([1.0, 0, 1, 1]), image_avail=torch.tensor([1.0, 1, 0, 1])))
+    x = seen["x"]
+    assert x.shape[1] == 300 + 512 + 2
+    assert torch.all(x[1, :300] == 0)               # text missing
+    assert torch.all(x[2, 300:812] == 0)            # image missing
+    assert torch.equal(x[:, -2:], torch.tensor([[1.0, 1], [0, 1], [1, 0], [1, 1]]))
+
+
+def test_modality_dropout_never_hides_both_and_only_in_training():
+    model = build_model("fusion_cnn", vocab_size=50, n_classes=2, availability_indicators=True,
+                        modality_dropout=0.9)
+    batch = make_batch()
+    model.train()
+    text_av, image_av = model._availability(batch)
+    assert torch.all(text_av + image_av >= 1)
+    model.eval()
+    text_av, image_av = model._availability(batch)
+    assert torch.all(text_av == 1) and torch.all(image_av == 1)
+
+
+def test_unimodal_models_reject_missing_modality_options():
+    with pytest.raises(ValueError):
+        build_model("text_cnn", vocab_size=50, n_classes=2, modality_dropout=0.3)
+
+
 def test_unknown_model_rejected():
     with pytest.raises(ValueError):
         build_model("fusion_transformer", vocab_size=10, n_classes=2)
