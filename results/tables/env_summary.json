@@ -1,0 +1,44 @@
+{
+  "runs_total": 45,
+  "runs_by_type": {
+    "final": 39,
+    "exploratory": 3,
+    "debug": 2,
+    "failed": 1
+  },
+  "epochs_total": 323,
+  "measured_runtime_s": 589.29,
+  "unmeasured_overhead_s_estimate": 322.67,
+  "unmeasured_overhead_kwh_estimate": 0.005169216853237465,
+  "energy_kwh_total": 0.009440505158348484,
+  "emissions_kg_total_central": 0.002046557233421318,
+  "emissions_kg_range": [
+    0.001170622639635212,
+    0.002832151547504545
+  ],
+  "energy_methods": {
+    "measured (CodeCarbon)": 44,
+    "estimated (runtime x power model)": 1
+  },
+  "wasted_compute_ratio": 0.007724756921476295,
+  "largest_stage": "Final training",
+  "marginal_carbon_cost": {
+    "A": {
+      "baseline": "text_cnn",
+      "delta_kg": -1.029031752622604e-05,
+      "delta_f1_points": 6.163333333333343,
+      "kg_per_f1_point": -1.6696026272946497e-06
+    },
+    "B": {
+      "baseline": "image_mlp",
+      "delta_kg": 6.60111164051258e-05,
+      "delta_f1_points": 8.376666666666665,
+      "kg_per_f1_point": 7.880356116807698e-06
+    }
+  },
+  "carbon_intensity_g_per_kwh": {
+    "low": 124.0,
+    "central": 217.4,
+    "high": 300.0
+  }
+}
