@@ -1,0 +1,2 @@
+experiment_id,task,model,variant,seed,run_type,best_epoch,epochs_completed,val_macro_f1,test_accuracy,test_macro_f1,test_weighted_f1,test_pos_precision,test_pos_recall,trainable_params,train_time_s,energy_kwh,emissions_kg
+R002-A-fusion_bilstm-s0,A,fusion_bilstm,,0,debug,2,2,0.7748,,,,,,693506,1.07,2.2205567272993036e-05,4.827712380821416e-06
