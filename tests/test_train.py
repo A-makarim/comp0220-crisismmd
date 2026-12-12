@@ -42,6 +42,17 @@ def test_training_learns_and_keeps_best_weights():
     assert macro_f1(y, probs.argmax(1), 2) == pytest.approx(result.best_val_f1)
 
 
+def test_selection_averages_multiple_validation_conditions():
+    set_seed(0)
+    model = build_model("image_mlp", vocab_size=20, n_classes=2)
+    train_loader = make_loader(ToyDataset(256, seed=0), 64, shuffle=True)
+    vals = {"a": make_loader(ToyDataset(64, seed=1), 64, shuffle=False),
+            "b": make_loader(ToyDataset(64, seed=2), 64, shuffle=False)}
+    result = train(model, train_loader, vals, 2, TrainConfig(max_epochs=2), torch.device("cpu"), log=lambda *_: None)
+    last = result.history[-1]
+    assert last["val_macro_f1"] == pytest.approx((last["val_macro_f1_a"] + last["val_macro_f1_b"]) / 2)
+
+
 def test_early_stopping_respects_patience():
     set_seed(0)
     model = build_model("image_mlp", vocab_size=20, n_classes=2)

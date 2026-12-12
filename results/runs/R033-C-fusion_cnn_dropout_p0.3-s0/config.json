@@ -1,0 +1,19 @@
+{
+  "args": {
+    "variant": "dropout",
+    "dropout": 0.3,
+    "seeds": [
+      0
+    ],
+    "run_type": "debug",
+    "max_epochs": 1,
+    "purpose": "smoke test of the Part C script"
+  },
+  "seed": 0,
+  "variant": {
+    "availability_indicators": true,
+    "dropout": true
+  },
+  "modality_dropout": 0.3,
+  "fusion": "fusion_cnn"
+}

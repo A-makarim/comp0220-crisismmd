@@ -1,0 +1,4 @@
+experiment_id,modality_dropout,dev_complete,dev_text_25,dev_text_50,dev_image_25,dev_image_50,dev_mean
+R034-C-fusion_cnn_dropout_p0.15-s0,0.15,0.8516,0.8449,0.8272,0.8311,0.8105,0.8331
+R035-C-fusion_cnn_dropout_p0.3-s0,0.3,0.8483,0.8433,0.8179,0.8224,0.8129,0.8289
+R036-C-fusion_cnn_dropout_p0.5-s0,0.5,0.8479,0.8462,0.8216,0.8295,0.809,0.8308

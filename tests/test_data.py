@@ -56,6 +56,16 @@ def test_dataset_aligns_modalities():
     assert ds[1]["y"] == 1
 
 
+def test_availability_mask_is_exact_and_reproducible():
+    from crisismmd.data import availability_mask
+
+    m = availability_mask(1534, 0.25, seed=7)
+    assert int((m == 0).sum()) == round(0.25 * 1534)
+    assert torch.equal(m, availability_mask(1534, 0.25, seed=7))
+    assert not torch.equal(m, availability_mask(1534, 0.25, seed=8))
+    assert torch.all(availability_mask(10, 0.0, seed=1) == 1)
+
+
 def test_dataset_reports_missing_features():
     import pandas as pd
 

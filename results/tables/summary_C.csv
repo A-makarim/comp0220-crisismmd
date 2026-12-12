@@ -1,0 +1,4 @@
+variant,modality_dropout,seeds,test_complete_mean,test_complete_std,test_text_25_mean,test_text_25_std,test_text_50_mean,test_text_50_std,test_image_25_mean,test_image_25_std,test_image_50_mean,test_image_50_std,test_mean_mean,test_mean_std,dev_mean,energy_kwh_total
+baseline,0.0000,3,0.8629,0.0049,0.8446,0.0050,0.8247,0.0085,0.8415,0.0068,0.8221,0.0040,0.8391,0.0042,0.8244,0.0008
+dropout,0.1500,3,0.8622,0.0015,0.8510,0.0017,0.8241,0.0065,0.8446,0.0039,0.8295,0.0034,0.8423,0.0015,0.8306,0.0008
+dropout_no_indicators,0.1500,3,0.8640,0.0093,0.8538,0.0072,0.8243,0.0087,0.8479,0.0060,0.8345,0.0045,0.8449,0.0069,0.8292,0.0009

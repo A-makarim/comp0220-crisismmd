@@ -1,0 +1,13 @@
+variant,condition,n,macro_f1_mean,macro_f1_std
+baseline,text_25,384,0.7859,0.0072
+baseline,text_50,767,0.7874,0.0079
+baseline,image_25,384,0.7648,0.0170
+baseline,image_50,767,0.7900,0.0049
+dropout,text_25,384,0.8092,0.0038
+dropout,text_50,767,0.7906,0.0072
+dropout,image_25,384,0.7732,0.0083
+dropout,image_50,767,0.8002,0.0070
+dropout_no_indicators,text_25,384,0.8158,0.0028
+dropout_no_indicators,text_50,767,0.7887,0.0043
+dropout_no_indicators,image_25,384,0.7813,0.0091
+dropout_no_indicators,image_50,767,0.8137,0.0018

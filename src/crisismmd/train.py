@@ -78,7 +78,7 @@ def predict(model: nn.Module, loader: DataLoader, device: torch.device) -> tuple
 def train(
     model: nn.Module,
     train_loader: DataLoader,
-    val_loader: DataLoader,
+    val_loader: DataLoader | dict[str, DataLoader],
     n_classes: int,
     cfg: TrainConfig,
     device: torch.device,
@@ -87,6 +87,8 @@ def train(
 ) -> TrainResult:
     """Train with Adam; keep the weights with the best validation macro-F1.
 
+    ``val_loader`` may be a dict of named loaders (e.g. validation with 0%, 25% and 50%
+    missing inputs); model selection then uses their mean macro-F1.
     Stops after ``cfg.patience`` epochs without improvement or at ``cfg.max_epochs``.
     The model is left holding the best weights.
     """
@@ -113,15 +115,26 @@ def train(
             total_loss += loss.item() * len(batch["y"])
             n_seen += len(batch["y"])
 
-        val_probs, val_y, val_loss = predict(model, val_loader, device)
-        val_f1 = macro_f1(val_y, val_probs.argmax(1), n_classes)
-        history.append({
+        # One loader, or several named validation conditions whose macro-F1 is averaged.
+        loaders = val_loader if isinstance(val_loader, dict) else {"val": val_loader}
+        scores, losses, accs = {}, [], []
+        for name, loader in loaders.items():
+            val_probs, val_y, loss_value = predict(model, loader, device)
+            scores[name] = macro_f1(val_y, val_probs.argmax(1), n_classes)
+            losses.append(loss_value)
+            accs.append(float((val_probs.argmax(1) == val_y).mean()))
+        val_f1 = sum(scores.values()) / len(scores)
+        val_loss = sum(losses) / len(losses)
+        record = {
             "epoch": epoch,
             "train_loss": total_loss / n_seen,
             "val_loss": val_loss,
             "val_macro_f1": val_f1,
-            "val_accuracy": float((val_probs.argmax(1) == val_y).mean()),
-        })
+            "val_accuracy": sum(accs) / len(accs),
+        }
+        if len(scores) > 1:
+            record.update({f"val_macro_f1_{k}": v for k, v in scores.items()})
+        history.append(record)
         log(f"  epoch {epoch:2d}  train_loss {total_loss / n_seen:.4f}  val_loss {val_loss:.4f}  val_macro_f1 {val_f1:.4f}")
 
         if val_f1 > best_f1:
