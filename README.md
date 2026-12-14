@@ -42,6 +42,18 @@ Models were selected on validation macro-F1; the test split was only used for fi
 | Fusion, cross-entropy | 0.682 ± 0.051 | 0.833 | 0.837 | 0, 0, 3 |
 | **Fusion, class-weighted loss** | **0.734 ± 0.007** | 0.830 | 0.829 | **4, 4, 4** |
 
+### Significance
+
+Paired bootstrap over test examples (seed-averaged macro-F1 difference, 95% CI) and an
+exact McNemar test per seed (`python scripts/significance.py`, full table in
+`results/tables/significance.md`):
+
+* fusion beats text and image alone in both tasks (all intervals above zero);
+* TextCNN vs BiLSTM is not significant, either alone or inside the fusion model;
+* class weighting in Part B improves macro-F1 significantly (+0.052, CI +0.004 to +0.093)
+  but not per-example correctness (McNemar p = 0.91): it moves errors away from the rare
+  classes rather than removing them.
+
 ### Part C1: missing modalities (task A splits)
 
 | Variant | Complete | 25% / 50% text missing | 25% / 50% images missing |
@@ -87,6 +99,7 @@ python scripts/fusion_case_study.py --task A
 python scripts/part_b_analysis.py
 python scripts/part_c_analysis.py
 python scripts/environmental_report.py
+python scripts/significance.py           # bootstrap + McNemar on saved test predictions (~5 min CPU)
 pytest                                     # unit tests
 ```
 

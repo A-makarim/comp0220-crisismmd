@@ -37,3 +37,42 @@ def classification_report(y_true, y_pred, classes: tuple[str, ...]) -> dict:
         },
         "confusion_matrix": confusion_matrix(y_true, y_pred, labels=labels).tolist(),
     }
+
+
+def paired_bootstrap(y_true, preds_a, preds_b, n_classes: int, n_resamples: int = 2000, seed: int = 0) -> dict:
+    """Paired bootstrap of the macro-F1 difference between two systems (A minus B).
+
+    ``preds_a`` and ``preds_b`` are lists of prediction arrays, one per training seed, aligned
+    with ``y_true``. Each resample draws one set of test indices and applies it to every seed,
+    so the statistic is the seed-averaged difference on the same resampled test set.
+    """
+    y_true = np.asarray(y_true)
+    preds_a = [np.asarray(p) for p in preds_a]
+    preds_b = [np.asarray(p) for p in preds_b]
+
+    def diff(idx):
+        fa = np.mean([macro_f1(y_true[idx], p[idx], n_classes) for p in preds_a])
+        fb = np.mean([macro_f1(y_true[idx], p[idx], n_classes) for p in preds_b])
+        return fa - fb
+
+    n = len(y_true)
+    rng = np.random.default_rng(seed)
+    observed = diff(np.arange(n))
+    samples = np.array([diff(rng.integers(0, n, n)) for _ in range(n_resamples)])
+    low, high = np.percentile(samples, [2.5, 97.5])
+    # two-sided p-value: how often the resampled difference falls on the other side of zero
+    p = 2 * min((samples <= 0).mean(), (samples >= 0).mean())
+    return {"diff": float(observed), "ci_low": float(low), "ci_high": float(high), "p_value": float(min(p, 1.0))}
+
+
+def mcnemar_exact(y_true, pred_a, pred_b) -> dict:
+    """Exact (binomial) McNemar test on per-example correctness of two systems."""
+    from scipy.stats import binomtest
+
+    y_true = np.asarray(y_true)
+    correct_a = np.asarray(pred_a) == y_true
+    correct_b = np.asarray(pred_b) == y_true
+    only_a = int((correct_a & ~correct_b).sum())
+    only_b = int((~correct_a & correct_b).sum())
+    p = 1.0 if only_a + only_b == 0 else binomtest(only_a, only_a + only_b, 0.5).pvalue
+    return {"only_a": only_a, "only_b": only_b, "p_value": float(p)}
