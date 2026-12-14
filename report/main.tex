@@ -229,6 +229,40 @@ model long-range order brings no benefit here. Both text models overfit quickly
 (Fig.~\ref{fig:curves}): training loss keeps falling while validation loss rises after
 two (BiLSTM) to four (TextCNN) epochs, and early stopping selected epochs 2--7.
 
+\paragraph{Are the differences real?} Seed standard deviations only capture training
+noise, not the uncertainty of a 1,534-example test set. We therefore ran a paired
+bootstrap over test examples (2,000 resamples; each resample is applied to all three
+seeds, so the statistic is the seed-averaged macro-F1 difference) and an exact McNemar
+test per seed on per-example correctness (Table~\ref{tab:sig}). Fusion beats both
+unimodal models clearly (95\% intervals well above zero, McNemar $p<10^{-7}$). The
+TextCNN--BiLSTM gap is \emph{not} significant, either for text alone or inside the fusion
+model, and neither is the gap between text and image alone. We therefore read the
+architecture comparison as ``equally accurate, but the TextCNN is cheaper and more stable'',
+not as evidence that convolutions are better than recurrence for this task.
+
+\begin{table}[t]
+\caption{Paired significance tests on the test set. $\Delta$: seed-averaged macro-F1 of
+A minus B, with a 95\% bootstrap interval; McNemar: largest $p$ over the three seeds.}
+\label{tab:sig}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llcc}
+\toprule
+Task & A vs B & $\Delta$ [95\% CI] & McNemar $p$\\
+\midrule
+A & Fusion vs text & +0.062 [+0.047, +0.077] & $<$0.001\\
+A & Fusion vs image & +0.078 [+0.057, +0.100] & $<$0.001\\
+A & Fusion CNN vs BiLSTM & +0.005 [$-$0.003, +0.013] & 0.82\\
+A & TextCNN vs BiLSTM & +0.007 [$-$0.003, +0.017] & 0.75\\
+A & Text vs image & +0.017 [$-$0.011, +0.045] & 0.96\\
+\midrule
+B & Weighted vs CE fusion & +0.052 [+0.004, +0.093] & 0.91\\
+B & Fusion vs image & +0.084 [+0.046, +0.114] & $<$0.001\\
+B & Image vs text & +0.043 [+0.007, +0.082] & 0.088\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.72\columnwidth]{confusion_A_fusion_cnn.png}
@@ -335,6 +369,11 @@ trade-off is desirable depends on the application: for responders, missing a rep
 people in need is usually costlier than a false alarm, which favours the weighted model.
 With only nine test examples, the rare-class F1 is itself very noisy: one more correct
 prediction moves it by about 0.1.
+The significance tests in Table~\ref{tab:sig} make the trade-off explicit: the
+macro-F1 gain of class weighting is significant (interval +0.004 to +0.093), but McNemar
+finds no difference in per-example correctness ($p=0.91$). Weighting does not make the
+model right more often; it moves errors away from the rare classes, which is exactly
+what macro-F1 rewards.
 
 \begin{figure*}[t]
 \centering
