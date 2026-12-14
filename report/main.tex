@@ -1,4 +1,4 @@
-\documentclass[sigconf,nonacm]{acmart}
+\documentclass[acmsmall,nonacm]{acmart}
 
 \settopmatter{printacmref=false}
 \setcopyright{none}
@@ -193,14 +193,15 @@ over all classes, including classes that a model never predicts.
 \section{Part A: informativeness}
 \label{sec:partA}
 
-\begin{table*}[t]
-\caption{Part A test results (mean $\pm$ std over three seeds). P/R refer to the
+\begin{table}[htbp]
+\caption{Part A test results (mean $\pm$ std over three seeds). Precision (Prec.) and recall (Rec.) refer to the
 informative class. Training time is per run on an RTX 4050 laptop GPU.}
 \label{tab:partA}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lcccccrr}
 \toprule
-Model & Val macro-F1 & Test macro-F1 & Accuracy & Precision & Recall & Params & Train time\\
+Model & Val F1 & Test macro-F1 & Acc. & Prec. & Rec. & Params & Time\\
 \midrule
 Majority class & 0.402 & 0.402 & 0.671 & 0.671 & 1.000 & 0 & --\\
 Text (TextCNN) & 0.783 & \pmstd{0.804}{0.005} & 0.829 & 0.863 & 0.886 & 1.04\,M & 12.4\,s\\
@@ -210,7 +211,7 @@ Image (ResNet18 features) & 0.784 & \pmstd{0.787}{0.001} & 0.823 & 0.835 & 0.917
 Fusion (BiLSTM + image) & 0.842 & \pmstd{0.860}{0.005} & 0.877 & 0.905 & 0.913 & 1.35\,M & 14.6\,s\\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
 \paragraph{Results.} Table~\ref{tab:partA} summarises Part A. Text and image alone reach
 similar macro-F1 (0.804 and 0.787) but behave differently: the image model has higher
