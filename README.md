@@ -1,5 +1,7 @@
 # CrisisMMD: text, image and multimodal disaster classification
 
+[![tests](https://github.com/A-makarim/comp0220-crisismmd/actions/workflows/tests.yml/badge.svg)](https://github.com/A-makarim/comp0220-crisismmd/actions/workflows/tests.yml)
+
 COMP0220 Deep Learning for Robotics and AI coursework (UCL, 2026/27).
 
 We compare text-only, image-only and late-fusion classifiers on the official
