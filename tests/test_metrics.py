@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from crisismmd.metrics import macro_f1, mcnemar_exact, paired_bootstrap
 
@@ -35,3 +36,17 @@ def test_mcnemar_counts_disagreements():
 def test_mcnemar_identical_predictions():
     y = np.array([0, 1, 1])
     assert mcnemar_exact(y, y, y)["p_value"] == 1.0
+
+
+def test_macro_f1_labels_restricts_the_average():
+    # class 2 never occurs, so averaging over all classes adds a zero
+    y = np.array([0, 0, 1, 1])
+    p = np.array([0, 0, 1, 1])
+    assert macro_f1(y, p, 3) == pytest.approx(2 / 3)
+    assert macro_f1(y, p, 3, labels=[0, 1]) == 1.0
+
+
+def test_paired_bootstrap_passes_labels_through():
+    y = np.array([0, 0, 1, 1] * 25)
+    out = paired_bootstrap(y, [y], [np.zeros_like(y)], n_classes=3, n_resamples=50, labels=[0, 1])
+    assert out["diff"] == pytest.approx(1.0 - macro_f1(y, np.zeros_like(y), 3, labels=[0, 1]))
