@@ -1,6 +1,8 @@
 import numpy as np
 import pytest
 
+from sklearn.metrics import f1_score
+
 from crisismmd.metrics import macro_f1, mcnemar_exact, paired_bootstrap
 
 
@@ -50,3 +52,16 @@ def test_paired_bootstrap_passes_labels_through():
     y = np.array([0, 0, 1, 1] * 25)
     out = paired_bootstrap(y, [y], [np.zeros_like(y)], n_classes=3, n_resamples=50, labels=[0, 1])
     assert out["diff"] == pytest.approx(1.0 - macro_f1(y, np.zeros_like(y), 3, labels=[0, 1]))
+
+
+@pytest.mark.parametrize("n_classes", [2, 5])
+def test_macro_f1_matches_sklearn(n_classes):
+    rng = np.random.default_rng(n_classes)
+    for _ in range(20):
+        y = rng.integers(0, n_classes, 50)
+        p = rng.integers(0, n_classes - 1, 50)  # the last class is never predicted
+        expected = f1_score(y, p, labels=list(range(n_classes)), average="macro", zero_division=0)
+        assert macro_f1(y, p, n_classes) == pytest.approx(expected)
+        present = sorted(set(y))
+        expected = f1_score(y, p, labels=present, average="macro", zero_division=0)
+        assert macro_f1(y, p, n_classes, labels=present) == pytest.approx(expected)

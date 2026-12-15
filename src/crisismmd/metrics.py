@@ -17,8 +17,16 @@ def macro_f1(y_true, y_pred, n_classes: int, labels=None) -> float:
     ``labels`` restricts the average to a subset of classes, e.g. the classes that occur in a
     subgroup of the test set (otherwise a class absent from the subgroup counts as F1 = 0).
     """
+    # Computed from the confusion matrix with numpy: identical to sklearn's f1_score
+    # (average="macro", zero_division=0) but fast enough for thousands of bootstrap resamples.
+    y_true = np.asarray(y_true, dtype=np.int64)
+    y_pred = np.asarray(y_pred, dtype=np.int64)
+    cm = np.bincount(y_true * n_classes + y_pred, minlength=n_classes * n_classes).reshape(n_classes, n_classes)
+    tp = np.diag(cm)
+    denom = cm.sum(axis=0) + cm.sum(axis=1)  # 2*tp + fp + fn
+    f1 = np.divide(2 * tp, denom, out=np.zeros(n_classes), where=denom > 0)
     labels = list(range(n_classes)) if labels is None else list(labels)
-    return float(f1_score(y_true, y_pred, labels=labels, average="macro", zero_division=0))
+    return float(f1[labels].mean())
 
 
 def classification_report(y_true, y_pred, classes: tuple[str, ...]) -> dict:
