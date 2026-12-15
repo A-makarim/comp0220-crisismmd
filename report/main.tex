@@ -509,23 +509,19 @@ frozen image encoder already degrades gracefully, leaving little room for improv
 \section{Environmental Impact of Model Development}
 \label{sec:env}
 
-\paragraph{Boundary and method.} The boundary covers every computational run of our
-model development, from the first debug run to the final results: feature extraction,
-debug, exploratory, final and failed runs, evaluation and the Part C extension. It
-excludes downloading the dataset, the manufacture of the laptop, monitors, lighting,
-report writing and plotting. All runs used one laptop: NVIDIA RTX 4050 Laptop GPU
-(6\,GB), Intel Core i5-13500HX, 46\,GB RAM, Windows 11. Each run is wrapped in a logger
-that records the fields required by the guidance and measures energy with
-CodeCarbon~\cite{codecarbon} (offline mode, country GBR). On this machine CodeCarbon
-measures GPU power through NVML but estimates CPU and RAM power from hardware
-characteristics, so the values are partly modelled. Emissions use CodeCarbon's GB
-intensity of 217.4\,gCO$_2$e/kWh as the central value, with a range from 124\,g/kWh
-(representative of the recent GB annual average) to 300\,g/kWh (a high-demand evening).
-One run that crashed before logging started was reconstructed from the terminal output
-and estimated with the formula of Section 5.2 of the guidance. Time outside the
-measured windows (process start-up, imports, data loading, tracker start) is estimated
-from gaps between consecutive runs: 2--5\,s between seeds in one process and 11--17\,s
-between processes. Longer gaps were developer time and are excluded.
+\paragraph{Boundary and method.} The boundary covers every computational run from the
+first debug run to the final results: feature extraction, debug, exploratory, final and
+failed runs, evaluation and the Part C extension. It excludes downloading the data,
+hardware manufacture, report writing and plotting. All runs used one laptop (NVIDIA RTX
+4050 Laptop GPU, 6\,GB; Intel Core i5-13500HX; 46\,GB RAM; Windows 11). Each run is
+wrapped in a logger that records the fields required by the guidance and measures energy
+with CodeCarbon~\cite{codecarbon} (offline, country GBR). GPU power is measured through
+NVML, while CPU and RAM power are modelled from hardware characteristics. Emissions use
+CodeCarbon's GB intensity of 217.4\,gCO$_2$e/kWh, with a range from 124\,g/kWh (recent
+GB annual average) to 300\,g/kWh (a high-demand evening). One run that crashed before
+logging started was estimated with the formula of Section 5.2 of the guidance. Time
+outside the measured windows (start-up, imports, data loading) is estimated from gaps
+between consecutive runs: 2--5\,s within a process and 11--17\,s between processes.
 
 \paragraph{Computational activity.} We logged 45 runs: 39 final (including feature
 extraction and the majority baselines), 3 exploratory (tuning the dropout rate),
@@ -599,8 +595,7 @@ total; at 100$\times$ it falls below 1\% and training dominates. Two effects cou
 this extrapolation. Larger datasets usually need more epochs before early stopping, and a
 broader hyperparameter search multiplies the cost again, since
 $E_\text{search} \propto N \cdot H \cdot S \cdot K$: a 100$\times$ dataset with a
-10-configuration search would approach 10\,kWh. Conversely, at that scale the feature
-cache and GPU batching amortise better.
+10-configuration search would approach 10\,kWh.
 
 \begin{table}[htbp]
 \caption{Scaling scenarios with the same runs and epochs. Emissions: central value
