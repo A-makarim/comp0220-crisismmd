@@ -1,6 +1,16 @@
 import numpy as np
+import pytest
 
-from crisismmd.metrics import macro_f1, mcnemar_exact, paired_bootstrap
+from crisismmd.metrics import (
+    apply_temperature,
+    brier_score,
+    expected_calibration_error,
+    fit_temperature,
+    macro_f1,
+    mcnemar_exact,
+    negative_log_likelihood,
+    paired_bootstrap,
+)
 
 
 def test_paired_bootstrap_identical_systems_has_zero_difference():
@@ -35,3 +45,42 @@ def test_mcnemar_counts_disagreements():
 def test_mcnemar_identical_predictions():
     y = np.array([0, 1, 1])
     assert mcnemar_exact(y, y, y)["p_value"] == 1.0
+
+
+def _calibrated_sample(n, rng):
+    """Binary predictions whose confidence equals their probability of being right."""
+    conf = rng.uniform(0.5, 1.0, n)
+    pred = rng.integers(0, 2, n)
+    y = np.where(rng.random(n) < conf, pred, 1 - pred)
+    probs = np.where(pred[:, None] == np.arange(2), conf[:, None], 1 - conf[:, None])
+    return probs, y
+
+
+def test_ece_is_small_for_calibrated_and_large_for_overconfident_predictions():
+    rng = np.random.default_rng(0)
+    probs, y = _calibrated_sample(20000, rng)
+    assert expected_calibration_error(probs, y) < 0.02
+    sharp = apply_temperature(probs, 0.3)  # same ranking, more extreme probabilities
+    assert expected_calibration_error(sharp, y) > 0.1
+
+
+def test_temperature_scaling_recovers_and_repairs_overconfidence():
+    rng = np.random.default_rng(1)
+    probs, y = _calibrated_sample(20000, rng)
+    sharp = apply_temperature(probs, 0.5)
+    t = fit_temperature(sharp, y)
+    assert t == pytest.approx(2.0, rel=0.1)
+    fixed = apply_temperature(sharp, t)
+    assert expected_calibration_error(fixed, y) < expected_calibration_error(sharp, y)
+    assert negative_log_likelihood(fixed, y) < negative_log_likelihood(sharp, y)
+
+
+def test_apply_temperature_one_is_identity_and_keeps_argmax():
+    probs = np.array([[0.7, 0.2, 0.1], [0.1, 0.1, 0.8]])
+    assert np.allclose(apply_temperature(probs, 1.0), probs)
+    assert (apply_temperature(probs, 3.0).argmax(1) == probs.argmax(1)).all()
+
+
+def test_brier_score():
+    assert brier_score(np.array([[1.0, 0.0]]), np.array([0])) == 0.0
+    assert brier_score(np.array([[0.5, 0.5]]), np.array([1])) == pytest.approx(0.5)

@@ -76,3 +76,56 @@ def mcnemar_exact(y_true, pred_a, pred_b) -> dict:
     only_b = int((~correct_a & correct_b).sum())
     p = 1.0 if only_a + only_b == 0 else binomtest(only_a, only_a + only_b, 0.5).pvalue
     return {"only_a": only_a, "only_b": only_b, "p_value": float(p)}
+
+
+def reliability_bins(probs, y_true, n_bins: int = 15) -> dict:
+    """Top-label confidence and accuracy in equal-width confidence bins (empty bins are NaN)."""
+    probs = np.asarray(probs, dtype=float)
+    confidence = probs.max(axis=1)
+    correct = probs.argmax(axis=1) == np.asarray(y_true)
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    which = np.clip(np.digitize(confidence, edges[1:-1], right=True), 0, n_bins - 1)
+    count = np.bincount(which, minlength=n_bins)
+    with np.errstate(invalid="ignore"):
+        conf = np.bincount(which, weights=confidence, minlength=n_bins) / count
+        acc = np.bincount(which, weights=correct, minlength=n_bins) / count
+    return {"edges": edges, "confidence": conf, "accuracy": acc, "count": count}
+
+
+def expected_calibration_error(probs, y_true, n_bins: int = 15) -> float:
+    """Top-label ECE: bin-size-weighted mean of |accuracy - confidence| (Guo et al., 2017)."""
+    bins = reliability_bins(probs, y_true, n_bins)
+    used = bins["count"] > 0
+    gap = np.abs(bins["accuracy"][used] - bins["confidence"][used])
+    return float((gap * bins["count"][used]).sum() / bins["count"].sum())
+
+
+def negative_log_likelihood(probs, y_true, eps: float = 1e-12) -> float:
+    probs = np.asarray(probs, dtype=float)
+    return float(-np.log(np.clip(probs[np.arange(len(probs)), np.asarray(y_true)], eps, 1.0)).mean())
+
+
+def brier_score(probs, y_true) -> float:
+    """Mean squared distance between the probability vector and the one-hot label."""
+    probs = np.asarray(probs, dtype=float)
+    onehot = np.eye(probs.shape[1])[np.asarray(y_true)]
+    return float(((probs - onehot) ** 2).sum(axis=1).mean())
+
+
+def apply_temperature(probs, temperature: float, eps: float = 1e-12) -> np.ndarray:
+    """Rescale probabilities as softmax(log p / T); log p equals the logits up to a constant."""
+    logits = np.log(np.clip(np.asarray(probs, dtype=float), eps, 1.0)) / temperature
+    logits -= logits.max(axis=1, keepdims=True)
+    exp = np.exp(logits)
+    return exp / exp.sum(axis=1, keepdims=True)
+
+
+def fit_temperature(probs, y_true, bounds: tuple[float, float] = (0.05, 20.0)) -> float:
+    """Temperature that minimises the NLL of ``probs`` (fit it on validation data only)."""
+    from scipy.optimize import minimize_scalar
+
+    res = minimize_scalar(
+        lambda log_t: negative_log_likelihood(apply_temperature(probs, np.exp(log_t)), y_true),
+        bounds=(np.log(bounds[0]), np.log(bounds[1])), method="bounded",
+    )
+    return float(np.exp(res.x))
