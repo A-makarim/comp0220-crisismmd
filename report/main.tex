@@ -1,4 +1,4 @@
-\documentclass[sigconf,nonacm]{acmart}
+\documentclass[acmsmall,nonacm]{acmart}
 
 \settopmatter{printacmref=false}
 \setcopyright{none}
@@ -89,7 +89,7 @@ releases). The row counts match the brief exactly (Table~\ref{tab:data}). All 12
 images referenced by the splits were downloaded from the pinned Hugging Face revision;
 none was missing or unreadable, so no exclusions were needed.
 
-\begin{table}[t]
+\begin{table}[htbp]
 \caption{Agreed-label splits used. Part B labels are merged into five classes.}
 \label{tab:data}
 \small
@@ -114,9 +114,10 @@ total & 6{,}126 & 998 & 955\\
 \end{table}
 
 \paragraph{Labels.} The humanitarian files use eight labels. As in the brief and
-Ofli et al.~\cite{ofli2020analysis}, we merge \emph{injured\_or\_dead\_people} and
-\emph{missing\_or\_found\_people} into \emph{affected\_individuals} and
-\emph{vehicle\_damage} into \emph{infrastructure\_and\_utility\_damage}. The resulting
+Ofli et al.~\cite{ofli2020analysis}, we merge the two labels about people,
+\emph{injured\_or\_dead\_people} and \emph{missing\_or\_found\_people}, into
+\emph{affected\_individuals}, and we merge \emph{vehicle\_damage} into
+\emph{infrastructure\_and\_utility\_damage}. The resulting
 task is heavily imbalanced: \emph{affected\_individuals} has 71 training and only 9 test
 examples, 46 times fewer than the majority class.
 
@@ -135,7 +136,7 @@ one split.
 \section{Models and training}
 \label{sec:models}
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
 \begin{tikzpicture}[
   box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum height=0.6cm, inner sep=3pt},
@@ -193,14 +194,15 @@ over all classes, including classes that a model never predicts.
 \section{Part A: informativeness}
 \label{sec:partA}
 
-\begin{table*}[t]
-\caption{Part A test results (mean $\pm$ std over three seeds). P/R refer to the
+\begin{table}[htbp]
+\caption{Part A test results (mean $\pm$ std over three seeds). Precision (Prec.) and recall (Rec.) refer to the
 informative class. Training time is per run on an RTX 4050 laptop GPU.}
 \label{tab:partA}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lcccccrr}
 \toprule
-Model & Val macro-F1 & Test macro-F1 & Accuracy & Precision & Recall & Params & Train time\\
+Model & Val F1 & Test macro-F1 & Acc. & Prec. & Rec. & Params & Time\\
 \midrule
 Majority class & 0.402 & 0.402 & 0.671 & 0.671 & 1.000 & 0 & --\\
 Text (TextCNN) & 0.783 & \pmstd{0.804}{0.005} & 0.829 & 0.863 & 0.886 & 1.04\,M & 12.4\,s\\
@@ -210,7 +212,7 @@ Image (ResNet18 features) & 0.784 & \pmstd{0.787}{0.001} & 0.823 & 0.835 & 0.917
 Fusion (BiLSTM + image) & 0.842 & \pmstd{0.860}{0.005} & 0.877 & 0.905 & 0.913 & 1.35\,M & 14.6\,s\\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
 \paragraph{Results.} Table~\ref{tab:partA} summarises Part A. Text and image alone reach
 similar macro-F1 (0.804 and 0.787) but behave differently: the image model has higher
@@ -240,7 +242,7 @@ model, and neither is the gap between text and image alone. We therefore read th
 architecture comparison as ``equally accurate, but the TextCNN is cheaper and more stable'',
 not as evidence that convolutions are better than recurrence for this task.
 
-\begin{table}[t]
+\begin{table}[htbp]
 \caption{Paired significance tests on the test set. $\Delta$: seed-averaged macro-F1 of
 A minus B, with a 95\% bootstrap interval; McNemar: largest $p$ over the three seeds.}
 \label{tab:sig}
@@ -263,16 +265,16 @@ B & Image vs text & +0.043 [+0.007, +0.082] & 0.088\\
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.72\columnwidth]{confusion_A_fusion_cnn.png}
+\includegraphics[width=0.42\textwidth]{confusion_A_fusion_cnn.png}
 \caption{Part A test confusion matrix of the median-validation fusion run (seed 1).}
 \label{fig:confA}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=\columnwidth]{curves_A_text_cnn.png}
+\includegraphics[width=0.78\textwidth]{curves_A_text_cnn.png}
 \caption{Learning curves of the Part A TextCNN. Validation loss is lowest at epoch 3--4
 and then rises while training loss keeps falling; early stopping on validation macro-F1 stops 3 epochs
 after the best epoch.}
@@ -303,13 +305,13 @@ anchors illustrating an earthquake report, and in 24 cases it is wrong although 
 unimodal models are right, such as a destroyed house with a caption about an empty
 hospital ship.
 
-\begin{figure*}[t]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.86\textwidth]{fusion_cases_A.png}
+\includegraphics[width=0.95\textwidth]{fusion_cases_A.png}
 \caption{Part A test examples for each agreement pattern between the text, image and
 fusion models (median-validation seeds). Green: fusion helps; red: fusion fails.}
 \label{fig:casesA}
-\end{figure*}
+\end{figure}
 
 \paragraph{A dataset shortcut.} Several of the most confident ``fusion helps'' cases
 mention \emph{Mora} (``Antonio Mora'', ``Sine Mora''). All 458 training tweets
@@ -329,7 +331,7 @@ compare plain cross-entropy with one imbalance intervention: inverse-frequency c
 weights $w_c = N/(K n_c)$ computed from training labels only. Architecture, optimiser,
 epoch budget and early stopping stay identical.
 
-\begin{table}[t]
+\begin{table}[htbp]
 \caption{Part B test results (mean over three seeds). The last column counts correct
 predictions among the 9 \emph{affected\_individuals} test examples, per seed.}
 \label{tab:partB}
@@ -375,13 +377,13 @@ finds no difference in per-example correctness ($p=0.91$). Weighting does not ma
 model right more often; it moves errors away from the rare classes, which is exactly
 what macro-F1 rewards.
 
-\begin{figure*}[t]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.8\textwidth]{per_class_f1_B.png}
 \caption{Per-class test F1 in Part B, classes ordered by frequency. Class weighting
 trades a little F1 on frequent classes for large gains on the rarest one.}
 \label{fig:perclass}
-\end{figure*}
+\end{figure}
 
 \paragraph{Error analysis.} The weighted model's median run makes 161 test errors. Most
 are confusions among \emph{not\_humanitarian}, \emph{other\_relevant\_information} and
@@ -407,13 +409,13 @@ definitions overlap most. Fig.~\ref{fig:errorsB} shows four characteristic error
         scenes, and news-headline phrasing occurs in both classes.
 \end{enumerate}
 
-\begin{figure*}[t]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.9\textwidth]{errors_B.png}
 \caption{Four Part B test errors of the class-weighted fusion model (median-validation
 seed), discussed in Section~\ref{sec:partB}.}
 \label{fig:errorsB}
-\end{figure*}
+\end{figure}
 
 \paragraph{Comparison with published results.} For the five-class task, Ofli et
 al.~\cite{ofli2020analysis} report accuracies of 70.4\% (text), 76.8\% (image) and
@@ -450,7 +452,7 @@ the mean validation macro-F1 over the five conditions. The dropout rate was tune
 validation only (seed 0): $p=0.15$, $0.3$ and $0.5$ gave 0.833, 0.829 and 0.831, so the
 method is insensitive to $p$ and we use 0.15.
 
-\begin{table}[t]
+\begin{table}[htbp]
 \caption{Part C1 test macro-F1 (mean of three seeds). Top: all examples in each
 condition. Bottom: only the examples that lost a modality.}
 \label{tab:partC}
@@ -474,12 +476,12 @@ Dropout, no indicators & -- & 0.816 & 0.789 & 0.781 & 0.814\\
 \end{tabular}
 \end{table}
 
-\begin{figure*}[t]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.78\textwidth]{missing_modalities_C.png}
+\includegraphics[width=0.7\textwidth]{missing_modalities_C.png}
 \caption{Part C1 test macro-F1 under missing inputs (mean $\pm$ std over three seeds).}
 \label{fig:partC}
-\end{figure*}
+\end{figure}
 
 \paragraph{Results.} Table~\ref{tab:partC} and Fig.~\ref{fig:partC} show that the
 baseline degrades gracefully: even with half of the images missing it keeps 0.822
@@ -508,29 +510,25 @@ frozen image encoder already degrades gracefully, leaving little room for improv
 \section{Environmental Impact of Model Development}
 \label{sec:env}
 
-\paragraph{Boundary and method.} The boundary covers every computational run of our
-model development, from the first debug run to the final results: feature extraction,
-debug, exploratory, final and failed runs, evaluation and the Part C extension. It
-excludes downloading the dataset, the manufacture of the laptop, monitors, lighting,
-report writing and plotting. All runs used one laptop: NVIDIA RTX 4050 Laptop GPU
-(6\,GB), Intel Core i5-13500HX, 46\,GB RAM, Windows 11. Each run is wrapped in a logger
-that records the fields required by the guidance and measures energy with
-CodeCarbon~\cite{codecarbon} (offline mode, country GBR). On this machine CodeCarbon
-measures GPU power through NVML but estimates CPU and RAM power from hardware
-characteristics, so the values are partly modelled. Emissions use CodeCarbon's GB
-intensity of 217.4\,gCO$_2$e/kWh as the central value, with a range from 124\,g/kWh
-(representative of the recent GB annual average) to 300\,g/kWh (a high-demand evening).
-One run that crashed before logging started was reconstructed from the terminal output
-and estimated with the formula of Section 5.2 of the guidance. Time outside the
-measured windows (process start-up, imports, data loading, tracker start) is estimated
-from gaps between consecutive runs: 2--5\,s between seeds in one process and 11--17\,s
-between processes. Longer gaps were developer time and are excluded.
+\paragraph{Boundary and method.} The boundary covers every computational run from the
+first debug run to the final results: feature extraction, debug, exploratory, final and
+failed runs, evaluation and the Part C extension. It excludes downloading the data,
+hardware manufacture, report writing and plotting. All runs used one laptop (NVIDIA RTX
+4050 Laptop GPU, 6\,GB; Intel Core i5-13500HX; 46\,GB RAM; Windows 11). Each run is
+wrapped in a logger that records the fields required by the guidance and measures energy
+with CodeCarbon~\cite{codecarbon} (offline, country GBR). GPU power is measured through
+NVML, while CPU and RAM power are modelled from hardware characteristics. Emissions use
+CodeCarbon's GB intensity of 217.4\,gCO$_2$e/kWh, with a range from 124\,g/kWh (recent
+GB annual average) to 300\,g/kWh (a high-demand evening). One run that crashed before
+logging started was estimated with the formula of Section 5.2 of the guidance. Time
+outside the measured windows (start-up, imports, data loading) is estimated from gaps
+between consecutive runs: 2--5\,s within a process and 11--17\,s between processes.
 
 \paragraph{Computational activity.} We logged 45 runs: 39 final (including feature
 extraction and the majority baselines), 3 exploratory (tuning the dropout rate),
 2 debug and 1 failed. They completed 323 training epochs in 589\,s of measured runtime.
 
-\begin{table}[t]
+\begin{table}[htbp]
 \caption{Computational impact by workflow stage (central carbon intensity).}
 \label{tab:envstage}
 \small
@@ -560,9 +558,9 @@ energy of failed runs over all training energy, is 0.8\%. The estimated start-up
 overhead adds at most 5.2\,Wh; it is an upper bound because it assumes the mean measured
 power, although start-up is mostly single-threaded CPU work with the GPU idle.
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=\columnwidth]{env_by_stage.png}
+\includegraphics[width=0.62\textwidth]{env_by_stage.png}
 \caption{Measured energy by workflow stage.}
 \label{fig:envstage}
 \end{figure}
@@ -578,12 +576,12 @@ more energy for a lower score, so it is environmentally dominated. On Part B, cl
 weighting costs 0.17\,Wh more than plain fusion (training runs longer before stopping)
 for 5.2 macro-F1 points, about 0.007\,gCO$_2$e per point.
 
-\begin{figure*}[t]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.68\textwidth]{env_performance_vs_energy.png}
+\includegraphics[width=0.66\textwidth]{env_performance_vs_energy.png}
 \caption{Test macro-F1 against energy for three seeds of each configuration.}
 \label{fig:envperf}
-\end{figure*}
+\end{figure}
 
 \paragraph{Scaling analysis.} We separate three kinds of cost. \emph{Data-dependent}
 costs (feature extraction, tokenisation, training epochs, prediction) scale roughly
@@ -598,10 +596,9 @@ total; at 100$\times$ it falls below 1\% and training dominates. Two effects cou
 this extrapolation. Larger datasets usually need more epochs before early stopping, and a
 broader hyperparameter search multiplies the cost again, since
 $E_\text{search} \propto N \cdot H \cdot S \cdot K$: a 100$\times$ dataset with a
-10-configuration search would approach 10\,kWh. Conversely, at that scale the feature
-cache and GPU batching amortise better.
+10-configuration search would approach 10\,kWh.
 
-\begin{table}[t]
+\begin{table}[htbp]
 \caption{Scaling scenarios with the same runs and epochs. Emissions: central value
 (range from the carbon-intensity bounds).}
 \label{tab:scaling}
@@ -618,9 +615,9 @@ Large (100$\times$) & 960{,}100 & 944\,Wh & 5.2\,Wh & 206\,g (118--285)\\
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=\columnwidth]{env_scaling.png}
+\includegraphics[width=0.55\textwidth]{env_scaling.png}
 \caption{Scaled operational emissions; error bars show the carbon-intensity range.}
 \label{fig:scaling}
 \end{figure}
