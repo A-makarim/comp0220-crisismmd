@@ -11,6 +11,9 @@ cache/*
 # summary tables, figures and the run log are committed.
 results/predictions/*.npz
 
+# Reproductions (scripts/reproduce.sh) write here
+results_repro/
+
 # --- Python ---
 __pycache__/
 *.py[cod]
