@@ -112,8 +112,12 @@ def train(
             loss = criterion(model(batch), batch["y"])
             loss.backward()
             optimiser.step()
-            total_loss += loss.item() * len(batch["y"])
-            n_seen += len(batch["y"])
+            # CrossEntropyLoss with class weights divides by the sum of the targets' weights,
+            # so weight each batch by that sum to get the epoch's weighted mean loss.
+            batch_weight = (class_weights[batch["y"].cpu()].sum().item()
+                            if class_weights is not None else len(batch["y"]))
+            total_loss += loss.item() * batch_weight
+            n_seen += batch_weight
 
         # One loader, or several named validation conditions whose macro-F1 is averaged.
         loaders = val_loader if isinstance(val_loader, dict) else {"val": val_loader}
