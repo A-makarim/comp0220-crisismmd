@@ -69,17 +69,17 @@ up to 2.3 points; the availability indicators do not add anything.
 
 ### Further analyses
 
-* **Per event** (`results/tables/per_event.csv`, `results/figures/per_event.png`): the
+* Per event (`results/tables/per_event.csv`, `results/figures/per_event.png`): the
   better single modality depends on the disaster. Images beat text on the California
   wildfires (+0.18) and the Mexico earthquake (+0.10), text beats images on Hurricane Maria
   and the Sri Lanka floods. Fusion is never significantly worse than the better single
   model; predicting each event's training majority already scores 0.53 macro-F1 (Part A).
-* **Keyword shortcut** (`results/tables/shortcut_summary.md`): all training tweets with
+* Keyword shortcut (`results/tables/shortcut_summary.md`): all training tweets with
   *mora* come from the Sri Lanka floods (Cyclone Mora) and 88% are not informative.
   Appending the word to correctly classified informative tweets from other events flips
   18% of them for the TextCNN and the CNN fusion model, against 0.2% for 20 matched
   control words.
-* **Calibration** (`results/tables/calibration_summary.md`): text models are
+* Calibration (`results/tables/calibration_summary.md`): text models are
   overconfident, image models slightly underconfident and fusion is the best calibrated;
   temperature scaling fitted on validation halves the test ECE of every model.
 
@@ -93,19 +93,19 @@ Figures: [`results/figures/`](results/figures/); tables: [`results/tables/`](res
 
 ## Data, models and licences
 
-* **CrisisMMD v2.0** (Alam, Ofli and Imran, ICWSM 2018), released under
+* CrisisMMD v2.0 (Alam, Ofli and Imran, ICWSM 2018), released under
   [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Images come from
   the Hugging Face release [`QCRI/CrisisMMD`](https://huggingface.co/datasets/QCRI/CrisisMMD)
   at revision `10a5626`; the official agreed-label split files come from the mirror
   [`surajjunni/crisisMMD`](https://github.com/surajjunni/crisisMMD) at commit `6c7adaf`,
   checked by SHA-256 (`scripts/download_data.py`). The data are not redistributed here;
   the scripts download them.
-* **ResNet18** ImageNet weights (`IMAGENET1K_V1`) and preprocessing from
+* ResNet18 ImageNet weights (`IMAGENET1K_V1`) and preprocessing from
   [torchvision](https://github.com/pytorch/vision) (BSD-3-Clause), used frozen.
-* **CodeCarbon** ([mlco2/codecarbon](https://github.com/mlco2/codecarbon), MIT) for energy
+* CodeCarbon ([mlco2/codecarbon](https://github.com/mlco2/codecarbon), MIT) for energy
   and emissions.
-* Architectures reimplemented from the papers, no code copied: TextCNN (Kim, 2014),
-  BiLSTM (Hochreiter and Schmidhuber, 1997), modality dropout (Neverova et al., 2016).
+* We wrote the TextCNN (Kim, 2014), BiLSTM (Hochreiter and Schmidhuber, 1997) and
+  modality dropout (Neverova et al., 2016) ourselves from the papers' descriptions.
 
 Full references are in the report (`report/references.bib`).
 
