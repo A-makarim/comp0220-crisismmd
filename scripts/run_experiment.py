@@ -144,7 +144,7 @@ def run_one(args: argparse.Namespace, seed: int) -> None:
             probs = {s: predict(model, make_loader(datasets[s], 256, shuffle=False), device)[0] for s in eval_splits}
             history, best_epoch, epochs = result.history, result.best_epoch, result.epochs_completed
             params, train_time = count_trainable(model), result.train_time_s
-            CHECKPOINT_DIR.mkdir(exist_ok=True)
+            CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
             torch.save({"state_dict": model.state_dict(), "vocab": vocab.itos, "model": args.model,
                         "task": args.task, "seed": seed}, CHECKPOINT_DIR / f"{run.experiment_id}.pt")
 
