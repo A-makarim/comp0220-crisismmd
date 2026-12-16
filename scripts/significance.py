@@ -50,7 +50,10 @@ def load_predictions(task_key: str, config: str):
         matches = sorted(PREDICTIONS_DIR.glob(f"R*-{task_key}-{config}-s{seed}_test.csv"))
         if len(matches) != 1:
             raise FileNotFoundError(f"expected one test prediction file for {task_key}/{config}/s{seed}, found {matches}")
-        df = pd.read_csv(matches[0])
+        df = pd.read_csv(matches[0], dtype={"tweet_id": str})
+        # the tests treat test rows as independent; multi-image tweets only occur in training
+        if df["tweet_id"].duplicated().any():
+            raise ValueError(f"{matches[0].name}: a tweet appears more than once in the test split")
         if ids is None:
             ids = df["image_id"].to_numpy()
             y_true = df["label"].map(index).to_numpy()

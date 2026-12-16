@@ -131,13 +131,19 @@ used for every run in `results/`.
 One command checks the results without touching the committed `results/`:
 
 ```bash
-bash scripts/reproduce.sh quick   # ~1.5 min on a CPU: rebuilds every table from the saved
+bash scripts/reproduce.sh quick   # ~1.5 min on a CPU: rebuilds 8 result tables from the saved
                                   # run log and test predictions, then compares
 bash scripts/reproduce.sh full    # downloads the data, re-trains every final configuration
                                   # (~20 min on an RTX 4050), re-runs all analyses, then compares
 ```
 
-Both write to `results_repro/` (set `OUT` to change it) and end with
+Quick mode rebuilds the summary tables of Parts A, B and C, the per-class and
+affected-individuals tables, the significance tests, the per-event scores and the
+calibration table. The mora counterfactual test and the case-study figure need every
+checkpoint or the raw images, so only `full` reruns them.
+
+Both write to `results_repro/` (set `OUT` to change it; the script refuses to overwrite a
+directory it did not create) and end with
 `scripts/compare_results.py`, which matches the new tables against the committed ones
 and lists any value that differs by more than the tolerance (0.0005 for `quick`, 0.02
 for `full`, since GPU kernels can differ between machines). On our laptop the `full` mode

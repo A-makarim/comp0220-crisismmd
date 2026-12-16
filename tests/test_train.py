@@ -90,3 +90,23 @@ def test_report_counts_correct_per_class():
     assert report["per_class"]["b"]["correct"] == 1
     assert report["per_class"]["b"]["support"] == 2
     assert report["confusion_matrix"][1] == [1, 1, 0]
+
+
+def test_logged_training_loss_is_the_weighted_mean_with_class_weights():
+    # lr=0 and no dropout: the model never changes, so the logged epoch loss must equal
+    # the class-weighted cross-entropy over the whole training set
+    set_seed(0)
+    model = build_model("image_mlp", vocab_size=20, n_classes=2)
+    for m in model.modules():
+        if isinstance(m, torch.nn.Dropout):
+            m.p = 0.0
+    data = ToyDataset(200, seed=0)
+    weights = torch.tensor([1.0, 3.0])
+    result = train(model, make_loader(data, 64, shuffle=False), make_loader(ToyDataset(64, seed=1), 64, shuffle=False),
+                   2, TrainConfig(lr=0.0, max_epochs=1), torch.device("cpu"), class_weights=weights,
+                   log=lambda *_: None)
+    model.eval()
+    with torch.no_grad():
+        batch = {"tokens": data.tokens, "lengths": data.lengths, "image": data.image}
+        expected = torch.nn.functional.cross_entropy(model(batch), data.y, weight=weights).item()
+    assert result.history[0]["train_loss"] == pytest.approx(expected, rel=1e-5)

@@ -22,12 +22,26 @@ export PYTHON="$PY"
 
 step() { printf '\n=== %s\n' "$*"; }
 
+# Only ever delete a directory that this script created: it leaves a marker file there.
+MARKER=".crisismmd-reproduction"
+fresh_out() {
+    if [[ -e "$OUT" ]]; then
+        if [[ ! -f "$OUT/$MARKER" ]]; then
+            echo "$OUT exists but was not created by reproduce.sh; refusing to overwrite it" >&2
+            exit 1
+        fi
+        rm -rf -- "$OUT"
+    fi
+    mkdir -p "$OUT"
+    touch "$OUT/$MARKER"
+}
+
 case "$MODE" in
 quick)
     step "label splits"
     "$PY" scripts/download_data.py --splits-only
     step "copying the run log and saved predictions to $OUT/"
-    rm -rf "$OUT"
+    fresh_out
     mkdir -p "$OUT/tables"
     cp -r results/runs results/predictions "$OUT/"
     # written by the training scripts, read by the analyses
@@ -35,10 +49,7 @@ quick)
     TOL=${TOL:-0.0005}   # only rounding differences are expected
     ;;
 full)
-    if [[ -e "$OUT" ]]; then
-        echo "$OUT already exists; remove it or set OUT to a new directory" >&2
-        exit 1
-    fi
+    fresh_out
     step "data and image features"
     "$PY" scripts/download_data.py
     "$PY" scripts/extract_image_features.py

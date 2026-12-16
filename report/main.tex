@@ -147,8 +147,8 @@ occur at least twice (6{,}329 tokens for A, 5{,}097 for B), which covers 91.0\% 
 87.8\% of validation tokens. Keeping singletons doubles the vocabulary for 2.7 more
 points of coverage, but singletons cannot learn useful embeddings. The 64-token limit
 never truncates: the longest training tweet has 32 tokens. Tweets with several images
-appear once per image (1{,}308 extra training rows for A); no tweet occurs in more than
-one split.
+appear once per image in the training split (1{,}308 extra rows for A); the validation and
+test splits contain one image per tweet, and no tweet occurs in more than one split.
 
 % ---------------------------------------------------------------------------
 \section{Models and training}
@@ -243,22 +243,22 @@ balanced: 9\% of informative and 17\% of not-informative pairs are misclassified
 \paragraph{Architecture comparison.} With the image branch and head fixed, replacing the
 TextCNN by a BiLSTM lowers fusion macro-F1 slightly (0.860 vs 0.866), increases variance
 across seeds (0.005 vs 0.002), adds 0.18\,M parameters and takes 46\% longer per run. The
-same ordering holds for the text-only models. Tweets are short (median 14 tokens), so
-local n-gram features capture most of the signal and the recurrent model's ability to
-model long-range order brings no benefit here. Both text models overfit quickly
+same ordering holds for the text-only models. A likely reason is that tweets are short
+(median 14 tokens), so local n-gram features already capture most of the signal and the
+recurrent model has little long-range order to exploit; we did not test this directly. Both text models overfit quickly
 (Fig.~\ref{fig:curves}): training loss keeps falling while validation loss rises after
 two (BiLSTM) to four (TextCNN) epochs, and early stopping selected epochs 2--7.
 
 \paragraph{Are the differences real?} Seed standard deviations only capture training
 noise, not the uncertainty of a 1,534-example test set. We therefore ran a paired
-bootstrap over test examples (2,000 resamples; each resample is applied to all three
+bootstrap over test tweets, which are independent because each appears once (2,000 resamples; each resample is applied to all three
 seeds, so the statistic is the seed-averaged macro-F1 difference) and an exact McNemar
 test per seed on per-example correctness (Table~\ref{tab:sig}). Fusion beats both
 unimodal models clearly (95\% intervals well above zero, McNemar $p<10^{-7}$). The
 TextCNN--BiLSTM gap is \emph{not} significant, either for text alone or inside the fusion
-model, and neither is the gap between text and image alone. We therefore read the
-architecture comparison as ``equally accurate, but the TextCNN is cheaper and more stable'',
-not as evidence that convolutions are better than recurrence for this task.
+model, and neither is the gap between text and image alone. This does not show that the
+two encoders are equally accurate, only that the test set cannot separate them; since the
+TextCNN is also cheaper and more stable across seeds, it is the more practical choice.
 
 \begin{table}[htbp]
 \caption{Paired significance tests on the test set. $\Delta$: seed-averaged macro-F1 of
@@ -760,11 +760,12 @@ README lists the exact commands, from the checksum-verified data download to eac
 experiment script, together with the hardware and software versions. The selected
 checkpoint of each compulsory task (the median-validation seed) is included, and an
 evaluation script reproduces its logged test macro-F1 exactly (0.8653 for Part A, 0.7289
-for Part B). A single script, \texttt{reproduce.sh}, either rebuilds every
-table from the saved run log and predictions in about 1.5 minutes on a CPU, or re-runs
+for Part B). A single script, \texttt{reproduce.sh}, either rebuilds the
+result tables from the saved run log and predictions in about 1.5 minutes on a CPU, or re-runs
 the whole pipeline from the download; both modes write to a separate directory and
 compare the new tables with the committed ones. The quick mode reproduces all eight
-result tables exactly. We also ran the full mode once from scratch (43 runs in 19
+tables it covers exactly (the shortcut test and the case-study figure need the
+checkpoints or images, so only the full mode reruns them). We also ran the full mode once from scratch (43 runs in 19
 minutes): because every seed fixes Python, NumPy, PyTorch and cuDNN, the retrained models
 produce bit-identical predictions, and all nine result tables, including the
 counterfactual test, match exactly. Exact package versions are pinned, and continuous integration
@@ -789,8 +790,8 @@ so they are indicative rather than exact.
 
 On CrisisMMD, late fusion of a frozen ResNet18 and a small text encoder clearly beats
 either modality alone: 6.2 macro-F1 points on the binary task and 8.4 points on the
-five-class task, consistently across seeds. A TextCNN is preferable to a BiLSTM for these
-short texts. On the imbalanced humanitarian task, class weighting makes the rarest class
+five-class task, consistently across seeds. The TextCNN and BiLSTM cannot be separated
+statistically, and the TextCNN is cheaper and more stable. On the imbalanced humanitarian task, class weighting makes the rarest class
 learnable and the results stable across seeds, at a small cost on frequent classes.
 Modality dropout makes fusion slightly more robust to missing inputs, and availability
 indicators are unnecessary. Beyond the headline scores, the per-event, counterfactual and
