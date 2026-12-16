@@ -740,7 +740,9 @@ images once cost 1.26\,Wh, whereas re-encoding the roughly 11k training and vali
 images in every epoch would have cost about 1.1\,Wh per epoch, or around 290\,Wh for
 the 245 epochs of our image-based runs, almost 30 times our total. This was the largest
 single saving. (2)~\emph{Smoke tests on 10\% of the data before full runs} caught a
-cache-loading bug in seconds; the two failed runs cost 0.09\,Wh together. (3)~\emph{Running all
+cache-loading bug in seconds; the two failed runs cost 0.09\,Wh together. The final full
+re-run that verified reproducibility (Section~\ref{sec:repro}) used a further 11.6\,Wh
+(2.5\,g); its runs are logged separately and not counted in the totals above. (3)~\emph{Running all
 seeds of a configuration in one process} avoided repeated start-up, which costs
 11--17\,s per process against 2--5\,s between seeds. Further savings are possible:
 mixed-precision feature extraction, and reusing one vocabulary and dataset object
@@ -749,6 +751,7 @@ since that would have weakened the conclusions.
 
 % ---------------------------------------------------------------------------
 \section{Reproducibility}
+\label{sec:repro}
 
 The repository contains the code (\texttt{src/crisismmd}), scripts for every step, unit
 tests, and all results: the run log with energy for each run, per-run configurations,
@@ -761,7 +764,10 @@ for Part B). A single script, \texttt{reproduce.sh}, either rebuilds every
 table from the saved run log and predictions in about 1.5 minutes on a CPU, or re-runs
 the whole pipeline from the download; both modes write to a separate directory and
 compare the new tables with the committed ones. The quick mode reproduces all eight
-result tables exactly. Exact package versions are pinned, and continuous integration
+result tables exactly. We also ran the full mode once from scratch (43 runs in 19
+minutes): because every seed fixes Python, NumPy, PyTorch and cuDNN, the retrained models
+produce bit-identical predictions, and all nine result tables, including the
+counterfactual test, match exactly. Exact package versions are pinned, and continuous integration
 runs the unit tests on every pull request.
 
 % ---------------------------------------------------------------------------

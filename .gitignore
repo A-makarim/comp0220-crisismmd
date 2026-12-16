@@ -12,7 +12,7 @@ cache/*
 results/predictions/*.npz
 
 # Reproductions (scripts/reproduce.sh) write here
-results_repro/
+results_repro*/
 
 # --- Python ---
 __pycache__/

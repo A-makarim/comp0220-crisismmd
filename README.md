@@ -122,7 +122,10 @@ bash scripts/reproduce.sh full    # downloads the data, re-trains every final co
 Both write to `results_repro/` (set `OUT` to change it) and end with
 `scripts/compare_results.py`, which matches the new tables against the committed ones
 and lists any value that differs by more than the tolerance (0.0005 for `quick`, 0.02
-for `full`, since GPU training is not bit-for-bit deterministic). Any script can be
+for `full`, since GPU kernels can differ between machines). On our laptop the `full` mode
+re-trained all 43 runs in 19 minutes (11.6 Wh, logged in
+`results/runs/verification_runs.csv`) and reproduced every table exactly: the predictions
+are bit-identical. Any script can be
 pointed at another output directory with `CRISISMMD_RESULTS` and `CRISISMMD_CHECKPOINTS`,
 so re-run experiments are never mixed with the committed run log.
 
