@@ -138,7 +138,7 @@ def run_one(args: argparse.Namespace, seed: int) -> None:
         (exp_dir / "metrics.json").write_text(json.dumps(metrics, indent=2))
         if prediction_rows:
             pd.concat(prediction_rows).to_csv(PREDICTIONS_DIR / f"{run.experiment_id}_test.csv", index=False)
-        CHECKPOINT_DIR.mkdir(exist_ok=True)
+        CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
         torch.save({"state_dict": model.state_dict(), "vocab": vocab.itos, "variant": args.variant,
                     "modality_dropout": p_drop}, CHECKPOINT_DIR / f"{run.experiment_id}.pt")
 

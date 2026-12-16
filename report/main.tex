@@ -755,7 +755,12 @@ README lists the exact commands, from the checksum-verified data download to eac
 experiment script, together with the hardware and software versions. The selected
 checkpoint of each compulsory task (the median-validation seed) is included, and an
 evaluation script reproduces its logged test macro-F1 exactly (0.8653 for Part A, 0.7289
-for Part B).
+for Part B). A single script, \texttt{reproduce.sh}, either rebuilds every
+table from the saved run log and predictions in about 1.5 minutes on a CPU, or re-runs
+the whole pipeline from the download; both modes write to a separate directory and
+compare the new tables with the committed ones. The quick mode reproduces all eight
+result tables exactly. Exact package versions are pinned, and continuous integration
+runs the unit tests on every pull request.
 
 % ---------------------------------------------------------------------------
 \section{Limitations and future work}

@@ -1,0 +1,17 @@
+# Exact versions used for every run in results/ (Python 3.10.11, Windows 11).
+# Install PyTorch first from https://pytorch.org; we used the CUDA 12.8 build:
+#   pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+# then:  pip install -r requirements-lock.txt && pip install -e .
+torch==2.11.0
+torchvision==0.26.0
+numpy==2.2.6
+pandas==2.3.3
+scikit-learn==1.7.2
+scipy==1.15.3
+matplotlib==3.10.7
+Pillow==12.3.0
+tqdm==4.67.1
+PyYAML==6.0.3
+tabulate==0.10.0
+codecarbon==3.3.3
+pytest==8.4.2
