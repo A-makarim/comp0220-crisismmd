@@ -43,8 +43,8 @@ fusion robust to missing inputs: it improves macro-F1 on affected examples by up
 availability indicators are unnecessary. Further analyses show that the better single
 modality depends on the disaster event, that the text models exploit an event-specific
 keyword shortcut, and that fusion is also the best calibrated model. The full study (47 logged runs, including
-development and failed runs) consumed 10.6\,Wh, about 2.3\,gCO$_2$e; caching image
-features was the decision that kept it this small.
+development and failed runs) consumed 10.6\,Wh, about 2.3\,gCO$_2$e, mostly because the
+image features were computed once and cached.
 \end{abstract}
 
 \keywords{multimodal learning, crisis informatics, late fusion, class imbalance, missing modalities, Green AI}
@@ -187,9 +187,9 @@ classifier replaced by the identity, and applied once with its prescribed prepro
 12{,}708 images are cached, which took 77\,s on the GPU.
 
 \paragraph{Text branch.} Tokens are embedded in 128 dimensions, trained from scratch.
-The \textbf{TextCNN}~\cite{kim2014cnn} applies 100 filters each of widths 3, 4 and 5
+The TextCNN~\cite{kim2014cnn} applies 100 filters each of widths 3, 4 and 5
 with ReLU and max-over-time pooling, masking padding positions, giving a 300-d vector.
-The \textbf{BiLSTM}~\cite{hochreiter1997lstm} has one layer with 150 units per
+The BiLSTM~\cite{hochreiter1997lstm} has one layer with 150 units per
 direction over packed sequences; the final forward and backward states are
 concatenated, again giving 300 dimensions. Matching the output size means that
 swapping the encoder inside the fusion model leaves the image branch and classifier
@@ -249,7 +249,7 @@ recurrent model has little long-range order to exploit; we did not test this dir
 (Fig.~\ref{fig:curves}): training loss keeps falling while validation loss rises after
 two (BiLSTM) to four (TextCNN) epochs, and early stopping selected epochs 2--7.
 
-\paragraph{Are the differences real?} Seed standard deviations only capture training
+\paragraph{Significance tests.} Seed standard deviations only capture training
 noise, not the uncertainty of a 1,534-example test set. We therefore ran a paired
 bootstrap over test tweets, which are independent because each appears once (2,000 resamples; each resample is applied to all three
 seeds, so the statistic is the seed-averaged macro-F1 difference) and an exact McNemar
@@ -301,8 +301,8 @@ after the best epoch.}
 
 \paragraph{Comparison with published results.} Ofli et al.~\cite{ofli2020analysis}
 report test accuracies of 80.8\% (text CNN), 83.3\% (image, VGG16) and 84.4\% (fusion)
-on the binary task. Our accuracies are 82.9\%, 82.3\% and 88.2\%. The settings differ
-in ways that cut both ways. Their text CNN uses pretrained word vectors, whereas our
+on the binary task. Our accuracies are 82.9\%, 82.3\% and 88.2\%. The two setups differ
+in several ways. Their text CNN uses pretrained word vectors, whereas our
 embeddings are learned from 9.6k tweets; their image network is VGG16, whereas ours is
 a frozen ResNet18 whose features are not adapted to the task, which may explain our
 slightly lower image accuracy. Our fusion head is trained on fixed image features,
@@ -310,7 +310,7 @@ which is cheap and less prone to overfitting the image branch. We report means o
 seeds and select by validation macro-F1, so the numbers are not directly comparable;
 the qualitative conclusion, that fusion beats both modalities, agrees.
 
-\paragraph{When does fusion help?} On the test split, fusion is correct where at least
+\paragraph{Where fusion helps and fails.} On the test split, fusion is correct where at least
 one unimodal model is wrong for 296 examples and wrong where one is right for 122.
 Fig.~\ref{fig:casesA} shows one example per agreement pattern. Fusion most often
 corrects image errors (155 cases), for example eye-catching images with irrelevant text
@@ -441,9 +441,9 @@ With only nine test examples, the rare-class F1 is itself very noisy: one more c
 prediction moves it by about 0.1.
 The significance tests in Table~\ref{tab:sig} make the trade-off explicit: the
 macro-F1 gain of class weighting is significant (interval +0.004 to +0.093), but McNemar
-finds no difference in per-example correctness ($p=0.91$). Weighting does not make the
-model right more often; it moves errors away from the rare classes, which is exactly
-what macro-F1 rewards.
+finds no difference in per-example correctness ($p=0.91$). So weighting moves errors
+from the rare classes to the frequent ones, which raises macro-F1, while the number of
+correct predictions stays about the same.
 
 \begin{figure}[htbp]
 \centering
@@ -794,10 +794,9 @@ five-class task, consistently across seeds. The TextCNN and BiLSTM cannot be sep
 statistically, and the TextCNN is cheaper and more stable. On the imbalanced humanitarian task, class weighting makes the rarest class
 learnable and the results stable across seeds, at a small cost on frequent classes.
 Modality dropout makes fusion slightly more robust to missing inputs, and availability
-indicators are unnecessary. Beyond the headline scores, the per-event, counterfactual and
-calibration analyses show where the gains come from and where they would not transfer:
-fusion partly works by picking the right modality for each event, and an event keyword
-acts as a shortcut that a deployed model should not rely on. Caching frozen features kept the whole study, including
+indicators are unnecessary. The per-event and counterfactual analyses add two caveats:
+part of the fusion gain comes from using the better modality for each event, and the
+text models rely on an event keyword that would not help on a new disaster. Caching frozen features kept the whole study, including
 all development runs, to about 10\,Wh.
 
 % ---------------------------------------------------------------------------
