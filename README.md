@@ -67,6 +67,22 @@ exact McNemar test per seed (`python scripts/significance.py`, full table in
 On the examples that actually lost a modality, modality dropout improves macro-F1 by
 up to 2.3 points; the availability indicators do not add anything.
 
+### Further analyses
+
+* **Per event** (`results/tables/per_event.csv`, `results/figures/per_event.png`): the
+  better single modality depends on the disaster. Images beat text on the California
+  wildfires (+0.18) and the Mexico earthquake (+0.10), text beats images on Hurricane Maria
+  and the Sri Lanka floods. Fusion is never significantly worse than the better single
+  model; predicting each event's training majority already scores 0.53 macro-F1 (Part A).
+* **Keyword shortcut** (`results/tables/shortcut_summary.md`): all training tweets with
+  *mora* come from the Sri Lanka floods (Cyclone Mora) and 88% are not informative.
+  Appending the word to correctly classified informative tweets from other events flips
+  18% of them for the TextCNN and the CNN fusion model, against 0.2% for 20 matched
+  control words.
+* **Calibration** (`results/tables/calibration_summary.md`): text models are
+  overconfident, image models slightly underconfident and fusion is the best calibrated;
+  temperature scaling fitted on validation halves the test ECE of every model.
+
 ### Environmental impact
 
 47 logged runs used 10.55 Wh measured with CodeCarbon (2.29 gCO2e, range
@@ -106,7 +122,10 @@ bash scripts/reproduce.sh full    # downloads the data, re-trains every final co
 Both write to `results_repro/` (set `OUT` to change it) and end with
 `scripts/compare_results.py`, which matches the new tables against the committed ones
 and lists any value that differs by more than the tolerance (0.0005 for `quick`, 0.02
-for `full`, since GPU training is not bit-for-bit deterministic). Any script can be
+for `full`, since GPU kernels can differ between machines). On our laptop the `full` mode
+re-trained all 43 runs in 19 minutes (11.6 Wh, logged in
+`results/runs/verification_runs.csv`) and reproduced every table exactly: the predictions
+are bit-identical. Any script can be
 pointed at another output directory with `CRISISMMD_RESULTS` and `CRISISMMD_CHECKPOINTS`,
 so re-run experiments are never mixed with the committed run log.
 
