@@ -40,8 +40,8 @@ imbalanced Part B, an inverse-frequency class-weighted loss raises macro-F1 furt
 points of accuracy. As a research extension we test whether modality dropout makes
 fusion robust to missing inputs: it improves macro-F1 on affected examples by up to
 2.3 points without hurting complete inputs, while an ablation shows that explicit
-availability indicators are unnecessary. The full study (45 logged runs, including
-development and failed runs) consumed 9.4\,Wh, about 2\,gCO$_2$e; caching image
+availability indicators are unnecessary. The full study (47 logged runs, including
+development and failed runs) consumed 10.6\,Wh, about 2.3\,gCO$_2$e; caching image
 features was the decision that kept it this small.
 \end{abstract}
 
@@ -552,9 +552,10 @@ logging started was estimated with the formula of Section 5.2 of the guidance. T
 outside the measured windows (start-up, imports, data loading) is estimated from gaps
 between consecutive runs: 2--5\,s within a process and 11--17\,s between processes.
 
-\paragraph{Computational activity.} We logged 45 runs: 39 final (including feature
-extraction and the majority baselines), 3 exploratory (tuning the dropout rate),
-2 debug and 1 failed. They completed 323 training epochs in 589\,s of measured runtime.
+\paragraph{Computational activity.} We logged 47 runs: 39 final (including feature
+extraction and the majority baselines), 4 exploratory (tuning the dropout rate and the
+shortcut test of Section~\ref{sec:partA}), 2 debug and 2 failed. They completed 323
+training epochs in 682\,s of measured runtime.
 
 \begin{table}[htbp]
 \caption{Computational impact by workflow stage (central carbon intensity).}
@@ -565,25 +566,26 @@ extraction and the majority baselines), 3 exploratory (tuning the dropout rate),
 \toprule
 Stage & Runs & Runtime & Energy & Emissions & Share\\
 \midrule
-Development & 5 & 51\,s & 0.81\,Wh & 0.18\,g & 9\%\\
-Final training & 29 & 299\,s & 4.84\,Wh & 1.05\,g & 51\%\\
-Part C extension & 9 & 158\,s & 2.47\,Wh & 0.54\,g & 26\%\\
-Artefact production & 1 & 77\,s & 1.26\,Wh & 0.27\,g & 13\%\\
-Failed & 1 & 5\,s & 0.06\,Wh & 0.01\,g & 1\%\\
+Development & 6 & 141\,s & 1.90\,Wh & 0.41\,g & 18\%\\
+Final training & 29 & 299\,s & 4.84\,Wh & 1.05\,g & 46\%\\
+Part C extension & 9 & 158\,s & 2.47\,Wh & 0.54\,g & 23\%\\
+Artefact production & 1 & 77\,s & 1.26\,Wh & 0.27\,g & 12\%\\
+Failed & 2 & 7\,s & 0.09\,Wh & 0.01\,g & 1\%\\
 \midrule
-Total measured & 45 & 589\,s & 9.44\,Wh & 2.05\,g & \\
-Start-up overhead (est.) & & 323\,s & $\leq$5.17\,Wh & $\leq$1.12\,g & \\
+Total measured & 47 & 682\,s & 10.55\,Wh & 2.29\,g & \\
+Start-up overhead (est.) & & 323\,s & $\leq$4.99\,Wh & $\leq$1.09\,g & \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \paragraph{Energy and emissions.} Table~\ref{tab:envstage} and Fig.~\ref{fig:envstage}
-break down the 9.44\,Wh measured, or 2.05\,gCO$_2$e (range 1.17--2.83\,g). Evaluation is
+break down the 10.55\,Wh measured, or 2.29\,gCO$_2$e (range 1.31--3.17\,g). Evaluation is
 included in each run (prediction takes under a second) rather than reported separately.
-Final training of Parts A and B is the largest contributor (51\%), followed by the Part C
-extension (26\%) and the one-off feature cache (13\%). The wasted-compute ratio, the
-energy of failed runs over all training energy, is 0.8\%. The estimated start-up
-overhead adds at most 5.2\,Wh; it is an upper bound because it assumes the mean measured
+Final training of Parts A and B is the largest contributor (46\%), followed by the Part C
+extension (23\%), development including the shortcut test (18\%) and the one-off
+feature cache (12\%). The wasted-compute ratio, the
+energy of failed runs over all training energy, is 1.0\%. The estimated start-up
+overhead adds at most 5.0\,Wh; it is an upper bound because it assumes the mean measured
 power, although start-up is mostly single-threaded CPU work with the GPU idle.
 
 \begin{figure}[htbp]
@@ -616,7 +618,7 @@ costs (feature extraction, tokenisation, training epochs, prediction) scale roug
 linearly with the number of examples $N$ for a fixed architecture and epoch count.
 \emph{Experiment-dependent} costs scale with the number of runs: seeds $S$ times
 configurations $K$. \emph{Fixed} costs (process start-up, model loading, plotting) do
-not depend on $N$. Keeping the same 45 runs and epoch counts, the training energy scales
+not depend on $N$. Keeping the same 47 runs and epoch counts, the training energy scales
 as $E_\text{new} \approx E \cdot (N_\text{new}/N)(H_\text{new}/H)(R_\text{new}/R)$ with
 $H$ the epochs and $R$ the runs, giving the scenarios in Table~\ref{tab:scaling} and
 Fig.~\ref{fig:scaling}. At our scale the fixed start-up overhead is about a third of the
@@ -636,9 +638,9 @@ $E_\text{search} \propto N \cdot H \cdot S \cdot K$: a 100$\times$ dataset with 
 \toprule
 Scenario & Examples & Data-dep. & Fixed & Emissions\\
 \midrule
-Measured (1$\times$) & 9{,}601 & 9.4\,Wh & 5.2\,Wh & 3.2\,g (1.8--4.4)\\
-Medium (10$\times$) & 96{,}010 & 94\,Wh & 5.2\,Wh & 22\,g (12--30)\\
-Large (100$\times$) & 960{,}100 & 944\,Wh & 5.2\,Wh & 206\,g (118--285)\\
+Measured (1$\times$) & 9{,}601 & 10.6\,Wh & 5.0\,Wh & 3.4\,g (1.9--4.7)\\
+Medium (10$\times$) & 96{,}010 & 106\,Wh & 5.0\,Wh & 24\,g (14--33)\\
+Large (100$\times$) & 960{,}100 & 1{,}055\,Wh & 5.0\,Wh & 231\,g (131--318)\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -654,9 +656,9 @@ Large (100$\times$) & 960{,}100 & 944\,Wh & 5.2\,Wh & 206\,g (118--285)\\
 weakening the study. (1)~\emph{Caching frozen image features}: encoding the 12{,}708
 images once cost 1.26\,Wh, whereas re-encoding the roughly 11k training and validation
 images in every epoch would have cost about 1.1\,Wh per epoch, or around 290\,Wh for
-the 245 epochs of our image-based runs, about 30 times our total. This was the largest
+the 245 epochs of our image-based runs, almost 30 times our total. This was the largest
 single saving. (2)~\emph{Smoke tests on 10\% of the data before full runs} caught a
-cache-loading bug in seconds; the one failed run cost 0.06\,Wh. (3)~\emph{Running all
+cache-loading bug in seconds; the two failed runs cost 0.09\,Wh together. (3)~\emph{Running all
 seeds of a configuration in one process} avoided repeated start-up, which costs
 11--17\,s per process against 2--5\,s between seeds. Further savings are possible:
 mixed-precision feature extraction, and reusing one vocabulary and dataset object
@@ -699,7 +701,7 @@ short texts. On the imbalanced humanitarian task, class weighting makes the rare
 learnable and the results stable across seeds, at a small cost on frequent classes.
 Modality dropout makes fusion slightly more robust to missing inputs, and availability
 indicators are unnecessary. Caching frozen features kept the whole study, including
-all development runs, to under 10\,Wh.
+all development runs, to about 10\,Wh.
 
 % ---------------------------------------------------------------------------
 \section*{Contributions}

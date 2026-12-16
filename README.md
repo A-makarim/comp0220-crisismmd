@@ -69,9 +69,9 @@ up to 2.3 points; the availability indicators do not add anything.
 
 ### Environmental impact
 
-45 logged runs used 9.44 Wh measured with CodeCarbon (2.05 gCO2e, range
-1.2-2.8 g), plus an estimated upper bound of 5.2 Wh of start-up overhead outside the
-measured windows. Final training was the largest stage (51%).
+47 logged runs used 10.55 Wh measured with CodeCarbon (2.29 gCO2e, range
+1.3-3.2 g), plus an estimated upper bound of 5.0 Wh of start-up overhead outside the
+measured windows. Final training was the largest stage (46%).
 
 Figures: [`results/figures/`](results/figures/); tables: [`results/tables/`](results/tables/).
 
