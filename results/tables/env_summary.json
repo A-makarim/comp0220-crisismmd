@@ -1,26 +1,26 @@
 {
-  "runs_total": 45,
+  "runs_total": 47,
   "runs_by_type": {
     "final": 39,
-    "exploratory": 3,
+    "exploratory": 4,
     "debug": 2,
-    "failed": 1
+    "failed": 2
   },
   "epochs_total": 323,
-  "measured_runtime_s": 589.29,
+  "measured_runtime_s": 681.9599999999999,
   "unmeasured_overhead_s_estimate": 322.67,
-  "unmeasured_overhead_kwh_estimate": 0.005169216853237465,
-  "energy_kwh_total": 0.009440505158348484,
-  "emissions_kg_total_central": 0.002046557233421318,
+  "unmeasured_overhead_kwh_estimate": 0.004993615527465335,
+  "energy_kwh_total": 0.01055395929311761,
+  "emissions_kg_total_central": 0.0022886332968614417,
   "emissions_kg_range": [
-    0.001170622639635212,
-    0.002832151547504545
+    0.0013086909523465837,
+    0.003166187787935283
   ],
   "energy_methods": {
-    "measured (CodeCarbon)": 44,
+    "measured (CodeCarbon)": 46,
     "estimated (runtime x power model)": 1
   },
-  "wasted_compute_ratio": 0.007724756921476295,
+  "wasted_compute_ratio": 0.010067200495602885,
   "largest_stage": "Final training",
   "marginal_carbon_cost": {
     "A": {
