@@ -89,7 +89,28 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
+`requirements.txt` gives minimum versions; `requirements-lock.txt` pins the exact versions
+used for every run in `results/`.
+
 ## Reproducing the results
+
+One command checks the results without touching the committed `results/`:
+
+```bash
+bash scripts/reproduce.sh quick   # ~1.5 min on a CPU: rebuilds every table from the saved
+                                  # run log and test predictions, then compares
+bash scripts/reproduce.sh full    # downloads the data, re-trains every final configuration
+                                  # (~20 min on an RTX 4050), re-runs all analyses, then compares
+```
+
+Both write to `results_repro/` (set `OUT` to change it) and end with
+`scripts/compare_results.py`, which matches the new tables against the committed ones
+and lists any value that differs by more than the tolerance (0.0005 for `quick`, 0.02
+for `full`, since GPU training is not bit-for-bit deterministic). Any script can be
+pointed at another output directory with `CRISISMMD_RESULTS` and `CRISISMMD_CHECKPOINTS`,
+so re-run experiments are never mixed with the committed run log.
+
+The individual steps are:
 
 ```bash
 python scripts/download_data.py            # official splits (SHA-256 checked) + 12,708 images, ~1.4 GB, resumable
