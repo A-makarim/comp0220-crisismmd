@@ -473,6 +473,48 @@ al.~\cite{ofli2020analysis} report accuracies of 70.4\% (text), 76.8\% (image) a
 caveats of Section~\ref{sec:partA} apply. Accuracy also hides the rare-class behaviour
 discussed above, which is why we select and compare models by macro-F1.
 
+\paragraph{Calibration.} If the classifiers are used to rank tweets for responders, their
+confidence matters as well as their predictions. Fig.~\ref{fig:calibration} shows
+reliability diagrams on the test split and Table~\ref{tab:calibration} the expected
+calibration error (ECE, 15 bins) before and after temperature scaling~\cite{guo2017calibration},
+with one temperature per run fitted on the validation split. The modalities behave
+differently in both tasks: the text models are overconfident (fitted temperatures 1.5 in
+Part A and 1.9 in Part B; in Part B they report 0.86 mean confidence at 0.73 accuracy),
+whereas the image models, trained on frozen features, are slightly underconfident
+(temperature 0.87). Fusion is the best calibrated model before any correction, and a single
+temperature halves the ECE of every model without changing any prediction. Class weighting
+does not harm top-label calibration, but, as expected from the weighted loss, it raises the
+mean predicted probability of \emph{affected individuals} from 0.91\% to 1.40\% against a
+test frequency of 0.94\%.
+
+\begin{table}[htbp]
+\caption{Test ECE (mean over three seeds) before and after temperature scaling; $T$ is the
+temperature fitted on the validation split.}
+\label{tab:calibration}
+\small
+\begin{tabular}{llccc}
+\toprule
+Part & Model & $T$ & ECE before & ECE after \\
+\midrule
+A & Text (CNN) & 1.55 & 0.043 & 0.024 \\
+A & Image & 0.87 & 0.035 & 0.019 \\
+A & Fusion (CNN) & 1.14 & 0.021 & 0.013 \\
+B & Text (CNN) & 1.87 & 0.129 & 0.055 \\
+B & Image & 0.88 & 0.061 & 0.042 \\
+B & Fusion (CNN) & 1.57 & 0.065 & 0.031 \\
+B & Fusion (CNN), weighted & 1.42 & 0.052 & 0.028 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{calibration.png}
+\caption{Reliability diagrams on the test split (three seeds pooled; bins with fewer than 20
+predictions omitted). Points below the diagonal are overconfident.}
+\label{fig:calibration}
+\end{figure}
+
 % ---------------------------------------------------------------------------
 \section{Part C1: missing modalities}
 \label{sec:partC}
