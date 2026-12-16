@@ -73,6 +73,22 @@ Every result is the mean over seeds 0, 1 and 2, models are selected on validatio
 macro-F1, and the test split is only used for final evaluation. We also logged the
 energy of every run, from the first debug run onwards (Section~\ref{sec:env}).
 
+\paragraph{Related work.} Classifying crisis-related social media posts has mostly been
+studied on text~\cite{imran2015survey}. CrisisMMD~\cite{alam2018crisismmd} made the
+multimodal setting measurable, and Ofli et al.~\cite{ofli2020analysis} showed that a late
+fusion of a text CNN and a VGG16 image network beats either modality on its tasks. Later
+work fused the modalities more tightly, for example with cross-attention between image
+regions and words~\cite{abavisani2020multimodal}. More generally, late fusion of
+separately encoded modalities is a strong and cheap baseline for multimodal
+classification~\cite{kiela2018efficient,baltrusaitis2019survey}, which is why we keep it
+fixed and study what changes its behaviour: the text encoder, class imbalance and missing
+inputs. For imbalance we use simple inverse-frequency weights rather than re-weighting
+schemes such as the class-balanced loss~\cite{cui2019classbalanced}. For missing inputs we
+follow modality dropout~\cite{neverova2016moddrop}, a lighter alternative to methods that
+reconstruct the absent modality~\cite{ma2021smil}. Finally, we report the energy of the
+whole development process, following calls to make the cost of deep learning
+visible~\cite{strubell2019energy}.
+
 % ---------------------------------------------------------------------------
 \section{Data}
 \label{sec:data}
