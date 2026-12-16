@@ -11,9 +11,22 @@ from sklearn.metrics import (
 )
 
 
-def macro_f1(y_true, y_pred, n_classes: int) -> float:
-    """Macro-F1 over *all* classes, including any class absent from the predictions."""
-    return float(f1_score(y_true, y_pred, labels=list(range(n_classes)), average="macro", zero_division=0))
+def macro_f1(y_true, y_pred, n_classes: int, labels=None) -> float:
+    """Macro-F1 over *all* classes, including any class absent from the predictions.
+
+    ``labels`` restricts the average to a subset of classes, e.g. the classes that occur in a
+    subgroup of the test set (otherwise a class absent from the subgroup counts as F1 = 0).
+    """
+    # Computed from the confusion matrix with numpy: identical to sklearn's f1_score
+    # (average="macro", zero_division=0) but fast enough for thousands of bootstrap resamples.
+    y_true = np.asarray(y_true, dtype=np.int64)
+    y_pred = np.asarray(y_pred, dtype=np.int64)
+    cm = np.bincount(y_true * n_classes + y_pred, minlength=n_classes * n_classes).reshape(n_classes, n_classes)
+    tp = np.diag(cm)
+    denom = cm.sum(axis=0) + cm.sum(axis=1)  # 2*tp + fp + fn
+    f1 = np.divide(2 * tp, denom, out=np.zeros(n_classes), where=denom > 0)
+    labels = list(range(n_classes)) if labels is None else list(labels)
+    return float(f1[labels].mean())
 
 
 def classification_report(y_true, y_pred, classes: tuple[str, ...]) -> dict:
@@ -39,20 +52,23 @@ def classification_report(y_true, y_pred, classes: tuple[str, ...]) -> dict:
     }
 
 
-def paired_bootstrap(y_true, preds_a, preds_b, n_classes: int, n_resamples: int = 2000, seed: int = 0) -> dict:
+def paired_bootstrap(
+    y_true, preds_a, preds_b, n_classes: int, n_resamples: int = 2000, seed: int = 0, labels=None
+) -> dict:
     """Paired bootstrap of the macro-F1 difference between two systems (A minus B).
 
     ``preds_a`` and ``preds_b`` are lists of prediction arrays, one per training seed, aligned
     with ``y_true``. Each resample draws one set of test indices and applies it to every seed,
     so the statistic is the seed-averaged difference on the same resampled test set.
+    ``labels`` is passed on to :func:`macro_f1`.
     """
     y_true = np.asarray(y_true)
     preds_a = [np.asarray(p) for p in preds_a]
     preds_b = [np.asarray(p) for p in preds_b]
 
     def diff(idx):
-        fa = np.mean([macro_f1(y_true[idx], p[idx], n_classes) for p in preds_a])
-        fb = np.mean([macro_f1(y_true[idx], p[idx], n_classes) for p in preds_b])
+        fa = np.mean([macro_f1(y_true[idx], p[idx], n_classes, labels) for p in preds_a])
+        fb = np.mean([macro_f1(y_true[idx], p[idx], n_classes, labels) for p in preds_b])
         return fa - fb
 
     n = len(y_true)
