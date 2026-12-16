@@ -321,6 +321,28 @@ labelled not informative (90\% in test). The text model learns the token as a cu
 25 of the 296 cases where fusion helps involve it. The cue is valid within this
 dataset but event-specific, a form of shortcut learning~\cite{geirhos2020shortcut} that
 would not transfer to new disasters.
+A counterfactual test with the saved checkpoints confirms that the models use the token
+(Fig.~\ref{fig:shortcut}). Appending \emph{mora} to the informative test tweets of the
+other six events that a model classifies correctly flips 18\% of them to \emph{not
+informative} for the TextCNN and for the TextCNN fusion model (11--28\% across seeds),
+against 0.2\% for twenty control words with a similar training frequency and a neutral
+label and event mix; the BiLSTM models are less affected (12\% text, 7\% fusion). The
+image branch therefore does not protect the CNN fusion model from the cue. Deleting the
+word from the 71 test tweets that contain it lowers the mean probability of \emph{not
+informative} from 0.91 to 0.75, whereas deleting random tokens changes nothing, yet most
+of these tweets stay correctly classified and test macro-F1 moves by less than 0.005. The
+shortcut thus barely inflates our test scores; the risk lies in deployment, where the
+word can appear in tweets about other disasters.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{shortcut_mora.png}
+\caption{Counterfactual test of the \emph{mora} shortcut (mean and standard deviation over
+three seeds). Left: deleting the word, but not random tokens, lowers the predicted
+probability of \emph{not informative}. Right: appending it to correctly classified
+informative tweets from other events flips many of them; control words do not.}
+\label{fig:shortcut}
+\end{figure}
 
 \paragraph{Performance by event.} The test split mixes seven disasters, so we also score
 each event separately (Fig.~\ref{fig:events}; macro-F1 over the classes present in the

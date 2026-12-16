@@ -103,6 +103,7 @@ python scripts/part_c_analysis.py
 python scripts/environmental_report.py
 python scripts/significance.py           # bootstrap + McNemar on saved test predictions (~30 s CPU)
 python scripts/per_event_analysis.py     # per-event scores + bootstrap CIs (~1 min CPU)
+python scripts/shortcut_test.py          # counterfactual test of the mora shortcut (~2 min GPU)
 pytest                                     # unit tests
 ```
 
