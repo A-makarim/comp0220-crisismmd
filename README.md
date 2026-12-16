@@ -101,7 +101,8 @@ python scripts/fusion_case_study.py --task A
 python scripts/part_b_analysis.py
 python scripts/part_c_analysis.py
 python scripts/environmental_report.py
-python scripts/significance.py           # bootstrap + McNemar on saved test predictions (~5 min CPU)
+python scripts/significance.py           # bootstrap + McNemar on saved test predictions (~30 s CPU)
+python scripts/per_event_analysis.py     # per-event scores + bootstrap CIs (~1 min CPU)
 pytest                                     # unit tests
 ```
 

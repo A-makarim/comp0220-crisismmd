@@ -322,6 +322,34 @@ labelled not informative (90\% in test). The text model learns the token as a cu
 dataset but event-specific, a form of shortcut learning~\cite{geirhos2020shortcut} that
 would not transfer to new disasters.
 
+\paragraph{Performance by event.} The test split mixes seven disasters, so we also score
+each event separately (Fig.~\ref{fig:events}; macro-F1 over the classes present in the
+event, paired bootstrap CIs within the event). The better single modality depends on the
+event. Images beat text on the California wildfires (+0.18, 95\% CI [0.07, 0.28]) and the
+Mexico earthquake (+0.10 [0.02, 0.18]), where damage is visible and the tweets are
+generic; text beats images on Hurricane Maria ($-0.09$ [$-0.14$, $-0.03$]) and the Sri
+Lanka floods ($-0.25$ [$-0.36$, $-0.15$]). Sri Lanka is the event of the \emph{Mora}
+shortcut: text reaches 0.94 there against 0.69 for images, and it is the only event whose
+training majority is \emph{not informative}, so the event identity alone (predicting
+each event's training majority label) already scores 0.53 macro-F1 against 0.40 for the
+global majority. Fusion is never significantly worse than the better single modality. It
+is significantly better than both on Hurricanes Harvey and Irma, but only matches the
+stronger modality elsewhere: the image model on the wildfires and the Mexico earthquake,
+the text model on Maria and Sri Lanka. The overall gain from fusion is therefore partly a gain
+from choosing the right modality per event. For Part B the per-event scores are noisy:
+several events contain only one to three test examples of some class, and one seed of
+the text model drops to 0.24 on Sri Lanka because of a single example, so we only note
+that fusion beats text significantly on five of the seven events.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.95\textwidth]{per_event.png}
+\caption{Test macro-F1 per disaster event (mean and standard deviation over three
+seeds), with the test size of each event. The dotted line is the overall fusion score.
+Grey bars span the range of the three models.}
+\label{fig:events}
+\end{figure}
+
 % ---------------------------------------------------------------------------
 \section{Part B: humanitarian categories}
 \label{sec:partB}
