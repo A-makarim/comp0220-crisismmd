@@ -40,7 +40,9 @@ imbalanced Part B, an inverse-frequency class-weighted loss raises macro-F1 furt
 points of accuracy. As a research extension we test whether modality dropout makes
 fusion robust to missing inputs: it improves macro-F1 on affected examples by up to
 2.3 points without hurting complete inputs, while an ablation shows that explicit
-availability indicators are unnecessary. The full study (47 logged runs, including
+availability indicators are unnecessary. Further analyses show that the better single
+modality depends on the disaster event, that the text models exploit an event-specific
+keyword shortcut, and that fusion is also the best calibrated model. The full study (47 logged runs, including
 development and failed runs) consumed 10.6\,Wh, about 2.3\,gCO$_2$e; caching image
 features was the decision that kept it this small.
 \end{abstract}
@@ -785,7 +787,10 @@ five-class task, consistently across seeds. A TextCNN is preferable to a BiLSTM 
 short texts. On the imbalanced humanitarian task, class weighting makes the rarest class
 learnable and the results stable across seeds, at a small cost on frequent classes.
 Modality dropout makes fusion slightly more robust to missing inputs, and availability
-indicators are unnecessary. Caching frozen features kept the whole study, including
+indicators are unnecessary. Beyond the headline scores, the per-event, counterfactual and
+calibration analyses show where the gains come from and where they would not transfer:
+fusion partly works by picking the right modality for each event, and an event keyword
+acts as a shortcut that a deployed model should not rely on. Caching frozen features kept the whole study, including
 all development runs, to about 10\,Wh.
 
 % ---------------------------------------------------------------------------
