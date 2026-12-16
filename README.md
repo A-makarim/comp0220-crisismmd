@@ -91,6 +91,24 @@ measured windows. Final training was the largest stage (46%).
 
 Figures: [`results/figures/`](results/figures/); tables: [`results/tables/`](results/tables/).
 
+## Data, models and licences
+
+* **CrisisMMD v2.0** (Alam, Ofli and Imran, ICWSM 2018), released under
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Images come from
+  the Hugging Face release [`QCRI/CrisisMMD`](https://huggingface.co/datasets/QCRI/CrisisMMD)
+  at revision `10a5626`; the official agreed-label split files come from the mirror
+  [`surajjunni/crisisMMD`](https://github.com/surajjunni/crisisMMD) at commit `6c7adaf`,
+  checked by SHA-256 (`scripts/download_data.py`). The data are not redistributed here;
+  the scripts download them.
+* **ResNet18** ImageNet weights (`IMAGENET1K_V1`) and preprocessing from
+  [torchvision](https://github.com/pytorch/vision) (BSD-3-Clause), used frozen.
+* **CodeCarbon** ([mlco2/codecarbon](https://github.com/mlco2/codecarbon), MIT) for energy
+  and emissions.
+* Architectures reimplemented from the papers, no code copied: TextCNN (Kim, 2014),
+  BiLSTM (Hochreiter and Schmidhuber, 1997), modality dropout (Neverova et al., 2016).
+
+Full references are in the report (`report/references.bib`).
+
 ## Setup
 
 Tested with Python 3.10 and PyTorch 2.11 (CUDA 12.8) on Windows 11, on a laptop with an
