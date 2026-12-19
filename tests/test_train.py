@@ -5,7 +5,15 @@ from torch.utils.data import Dataset
 
 from crisismmd.metrics import classification_report, macro_f1
 from crisismmd.models import build_model
-from crisismmd.train import TrainConfig, class_weights_from_labels, make_loader, predict, set_seed, train
+from crisismmd.train import (
+    TrainConfig,
+    balanced_sampler,
+    class_weights_from_labels,
+    make_loader,
+    predict,
+    set_seed,
+    train,
+)
 
 
 class ToyDataset(Dataset):
@@ -110,3 +118,10 @@ def test_logged_training_loss_is_the_weighted_mean_with_class_weights():
         batch = {"tokens": data.tokens, "lengths": data.lengths, "image": data.image}
         expected = torch.nn.functional.cross_entropy(model(batch), data.y, weight=weights).item()
     assert result.history[0]["train_loss"] == pytest.approx(expected, rel=1e-5)
+
+
+def test_balanced_sampler_draws_classes_equally():
+    labels = np.array([0] * 900 + [1] * 90 + [2] * 10)
+    drawn = np.bincount(labels[list(balanced_sampler(labels, 3, seed=0))], minlength=3)
+    assert drawn.sum() == 1000
+    assert (abs(drawn / 1000 - 1 / 3) < 0.06).all()
