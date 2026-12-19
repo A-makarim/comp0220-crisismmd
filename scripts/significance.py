@@ -23,7 +23,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from crisismmd.data import get_task  # noqa: E402
-from crisismmd.metrics import mcnemar_exact, paired_bootstrap  # noqa: E402
+from crisismmd.metrics import holm, mcnemar_exact, paired_bootstrap  # noqa: E402
 from crisismmd.paths import PREDICTIONS_DIR, TABLES_DIR  # noqa: E402
 
 SEEDS = (0, 1, 2)
@@ -93,6 +93,7 @@ def main() -> None:
               f"[{boot['ci_low']:+.4f}, {boot['ci_high']:+.4f}]")
 
     table = pd.DataFrame(rows)
+    table["significant_holm"] = holm(table["bootstrap_p"].to_numpy())
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
     table.to_csv(TABLES_DIR / "significance.csv", index=False)
     (TABLES_DIR / "significance.md").write_text(table.to_markdown(index=False) + "\n", encoding="utf-8")

@@ -8,6 +8,7 @@ from crisismmd.metrics import (
     brier_score,
     expected_calibration_error,
     fit_temperature,
+    holm,
     macro_f1,
     mcnemar_exact,
     negative_log_likelihood,
@@ -111,3 +112,10 @@ def test_macro_f1_matches_sklearn(n_classes):
         present = sorted(set(y))
         expected = f1_score(y, p, labels=present, average="macro", zero_division=0)
         assert macro_f1(y, p, n_classes, labels=present) == pytest.approx(expected)
+
+
+def test_holm_correction():
+    # thresholds for four tests: 0.0125, 0.0167, 0.025, 0.05; stops at the first failure
+    assert holm(np.array([0.01, 0.04, 0.03, 0.005])).tolist() == [True, False, False, True]
+    assert holm(np.array([0.001, 0.001])).all()
+    assert not holm(np.array([0.2, 0.04])).any()

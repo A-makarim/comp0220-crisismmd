@@ -81,6 +81,15 @@ def paired_bootstrap(
     return {"diff": float(observed), "ci_low": float(low), "ci_high": float(high), "p_value": float(min(p, 1.0))}
 
 
+def holm(p_values: np.ndarray, alpha: float = 0.05) -> np.ndarray:
+    """Which p-values stay significant after Holm's correction for the number of comparisons."""
+    order = np.argsort(p_values)
+    passed = p_values[order] <= alpha / np.arange(len(p_values), 0, -1)
+    keep = np.zeros(len(p_values), dtype=bool)
+    keep[order[: len(passed) if passed.all() else int(np.argmin(passed))]] = True
+    return keep
+
+
 def mcnemar_exact(y_true, pred_a, pred_b) -> dict:
     """Exact (binomial) McNemar test on per-example correctness of two systems."""
     from scipy.stats import binomtest
