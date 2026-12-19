@@ -56,3 +56,4 @@ R071-A-fusion_cnn_minfreq5-s2,A,fusion_cnn,minfreq5,2,exploratory,6,9,0.8613,,,,
 R072-B-fusion_cnn_sampler-s0,B,fusion_cnn,sampler,0,exploratory,11,14,0.7189,,,,,,1015729,21.81,0.00038668450782866203,8.406907884702941e-05
 R073-B-fusion_cnn_sampler-s1,B,fusion_cnn,sampler,1,exploratory,6,9,0.7058,,,,,,1015729,12.02,0.00020471329444244555,4.450671734473209e-05
 R074-B-fusion_cnn_sampler-s2,B,fusion_cnn,sampler,2,exploratory,6,9,0.6735,,,,,,1015729,12.48,0.00021161368085832982,4.6006930355409485e-05
+R079-A-fusion_cnn_cpu-s0,A,fusion_cnn,cpu,0,exploratory,4,7,0.8425,,,,,,1172654,75.91,0.0008026581786110007,0.00017450591461181766

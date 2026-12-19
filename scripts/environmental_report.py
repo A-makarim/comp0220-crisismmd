@@ -37,7 +37,8 @@ STAGE_ORDER = ["Development", "Final training", "Part C extension", "Artefact pr
 # Hand-placed labels for points that would otherwise overlap: (dx, dy, alignment)
 LABEL_OFFSETS = {
     ("A", "text_cnn"): (-6, -2, "right"),
-    ("A", "text_bilstm"): (6, -3, "left"),
+    ("A", "text_bilstm"): (6, -2, "left"),
+    ("B", "fusion_cnn_weighted"): (6, -7, "left"),
 }
 COLOURS = {"Development": "#ff7f0e", "Final training": "#1f77b4", "Part C extension": "#2ca02c",
            "Artefact production": "#9467bd", "Failed": "#d62728"}
@@ -91,6 +92,8 @@ def main() -> None:
     runs = pd.read_csv(RUN_LOG)
     runs["stage"] = runs.apply(stage, axis=1)
     runs["family"] = runs["model"].astype(str).map(model_family)
+    # one intensity for every row: R003 was reconstructed by hand with another value
+    runs["emissions_kg"] = runs["energy_kwh"] * INTENSITY_CENTRAL / 1000
     total_kwh = runs["energy_kwh"].sum()
     total_kg = runs["emissions_kg"].sum()
 
@@ -193,19 +196,19 @@ def main() -> None:
 
 def plot(t1: pd.DataFrame, t2: pd.DataFrame, runs: pd.DataFrame, scaling: pd.DataFrame) -> None:
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-    plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "font.size": 9})
+    plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "font.size": 7.5})
 
     # 1. energy by workflow stage
     stages = t1.drop(index="Total")
-    fig, ax = plt.subplots(figsize=(6.5, 3))
+    fig, ax = plt.subplots(figsize=(5.0, 2.2))
     wh = stages["energy_kwh"] * 1000
     bars = ax.barh(stages.index[::-1], wh[::-1], color=[COLOURS[s] for s in stages.index[::-1]])
     for b, (_, r) in zip(bars, stages[::-1].iterrows()):
         ax.text(b.get_width(), b.get_y() + b.get_height() / 2,
-                f"  {r['energy_kwh'] * 1000:.2f} Wh  ({r['share']:.0%}, {int(r['runs'])} run{'s' if r['runs'] != 1 else ''})", va="center", fontsize=8)
+                f"  {r['energy_kwh'] * 1000:.2f} Wh  ({r['share']:.0%}, {int(r['runs'])} run{'s' if r['runs'] != 1 else ''})", va="center", fontsize=7)
     ax.set_xlabel("Energy (Wh)")
     ax.set_xlim(0, wh.max() * 1.6)
-    ax.set_title("Energy by workflow stage", fontsize=10, loc="left")
+    ax.set_title("Energy by workflow stage", fontsize=8.5, loc="left")
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "env_by_stage.png", dpi=200)
     plt.close(fig)
@@ -214,7 +217,7 @@ def plot(t1: pd.DataFrame, t2: pd.DataFrame, runs: pd.DataFrame, scaling: pd.Dat
     # Part C scores average several missing-input conditions, so they are not comparable
     # with the A/B points and are reported in the tables only.
     trained = t2[(t2["energy_kwh"] > 0) & t2["task"].isin(["A", "B"])]
-    fig, ax = plt.subplots(figsize=(6.5, 3.6))
+    fig, ax = plt.subplots(figsize=(5.0, 2.5))
     markers = {"A": "o", "B": "s", "C1": "^"}
     for task, sub in trained.groupby("task"):
         ax.scatter(sub["energy_kwh"] * 1000, sub["test_macro_f1"], marker=markers.get(task, "o"), s=45,
@@ -226,16 +229,16 @@ def plot(t1: pd.DataFrame, t2: pd.DataFrame, runs: pd.DataFrame, scaling: pd.Dat
     ax.set_xlim(right=trained["energy_kwh"].max() * 1000 * 1.18)
     ax.set_xlabel("Energy for 3 seeds (Wh)")
     ax.set_ylabel("Test macro-F1 (mean)")
-    ax.set_title("Performance against energy per model configuration", fontsize=10, loc="left")
+    ax.set_title("Performance against energy per model configuration", fontsize=8.5, loc="left")
     ax.grid(alpha=0.3)
-    ax.legend(fontsize=8)
+    ax.legend(fontsize=7)
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "env_performance_vs_energy.png", dpi=200)
     plt.close(fig)
 
     # 3. cumulative energy over the project timeline
     t = runs.assign(start=pd.to_datetime(runs["started_at"], utc=True)).sort_values("start")
-    fig, ax = plt.subplots(figsize=(6.5, 3))
+    fig, ax = plt.subplots(figsize=(5.0, 2.2))
     cumulative = t["energy_kwh"].cumsum() * 1000
     ax.step(range(1, len(t) + 1), cumulative, where="post", color="#1f77b4")
     for s in STAGE_ORDER:
@@ -244,7 +247,7 @@ def plot(t1: pd.DataFrame, t2: pd.DataFrame, runs: pd.DataFrame, scaling: pd.Dat
             ax.scatter(idx, cumulative.values[idx - 1], color=COLOURS[s], s=14, label=s, zorder=3)
     ax.set_xlabel("Run number (chronological)")
     ax.set_ylabel("Cumulative energy (Wh)")
-    ax.set_title("Cumulative energy of model development", fontsize=10, loc="left")
+    ax.set_title("Cumulative energy of model development", fontsize=8.5, loc="left")
     ax.grid(alpha=0.3)
     ax.legend(fontsize=7)
     fig.tight_layout()
@@ -252,17 +255,17 @@ def plot(t1: pd.DataFrame, t2: pd.DataFrame, runs: pd.DataFrame, scaling: pd.Dat
     plt.close(fig)
 
     # 4. scaling scenarios with uncertainty from carbon intensity
-    fig, ax = plt.subplots(figsize=(6.5, 3))
+    fig, ax = plt.subplots(figsize=(5.0, 2.2))
     x = np.arange(len(scaling))
     central = scaling["emissions_kg_central"] * 1000
     err = [central - scaling["emissions_kg_low"] * 1000, scaling["emissions_kg_high"] * 1000 - central]
     ax.bar(x, central, color="#1f77b4", yerr=err, capsize=4)
     for i, v in enumerate(central):
-        ax.text(i + 0.07, v * 1.05, f"{v:.1f} g", ha="left", va="bottom", fontsize=8)
+        ax.text(i + 0.07, v * 1.05, f"{v:.1f} g", ha="left", va="bottom", fontsize=7)
     ax.set_xticks(x, [f"{r['scenario']} ({r['dataset_examples']:,} examples)" for _, r in scaling.iterrows()])
     ax.set_yscale("log")
     ax.set_ylabel("Emissions (gCO2e, log scale)")
-    ax.set_title("Scaling scenarios (error bars: carbon-intensity range)", fontsize=10, loc="left")
+    ax.set_title("Scaling scenarios (error bars: carbon-intensity range)", fontsize=8.5, loc="left")
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "env_scaling.png", dpi=200)
     plt.close(fig)
