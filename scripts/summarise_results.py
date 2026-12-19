@@ -43,26 +43,26 @@ def median_seed_run(group: pd.DataFrame) -> pd.Series:
 
 
 def plot_confusion(matrix: np.ndarray, classes: tuple[str, ...], title: str, path: Path) -> None:
-    short = [c.replace("_", " ").replace(" and ", " & ") for c in classes]
-    fig, ax = plt.subplots(figsize=(1.4 * len(classes) + 2, 1.2 * len(classes) + 1.5))
+    short = [c.replace("not_", "not\n").replace("_", " ").replace(" and ", " & ") for c in classes]
+    fig, ax = plt.subplots(figsize=(0.75 * len(classes) + 1.3, 0.6 * len(classes) + 0.9))
     norm = matrix / matrix.sum(axis=1, keepdims=True).clip(min=1)
     ax.imshow(norm, cmap="Blues", vmin=0, vmax=1)
     for i in range(len(classes)):
         for j in range(len(classes)):
-            ax.text(j, i, f"{matrix[i, j]}\n{norm[i, j]:.0%}", ha="center", va="center", fontsize=8,
+            ax.text(j, i, f"{matrix[i, j]}\n{norm[i, j]:.0%}", ha="center", va="center", fontsize=7,
                     color="white" if norm[i, j] > 0.6 else "#1f2933")
-    ax.set_xticks(range(len(classes)), short, rotation=35, ha="right", fontsize=8)
-    ax.set_yticks(range(len(classes)), short, fontsize=8)
-    ax.set_xlabel("Predicted")
-    ax.set_ylabel("True")
-    ax.set_title(title, fontsize=10)
+    ax.set_xticks(range(len(classes)), short, rotation=35 if len(classes) > 2 else 0, ha="right" if len(classes) > 2 else "center", fontsize=7)
+    ax.set_yticks(range(len(classes)), short, fontsize=7)
+    ax.set_xlabel("Predicted", fontsize=7.5)
+    ax.set_ylabel("True", fontsize=7.5)
+    ax.set_title(title, fontsize=7.5)
     fig.tight_layout()
     fig.savefig(path, dpi=200)
     plt.close(fig)
 
 
-def plot_curves(histories: dict[int, list[dict]], title: str, path: Path) -> None:
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 3.2))
+def plot_curves(histories: dict[int, list[dict]], path: Path) -> None:
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(5.6, 2.2))
     for seed, hist in sorted(histories.items()):
         if not hist:
             continue
@@ -70,13 +70,13 @@ def plot_curves(histories: dict[int, list[dict]], title: str, path: Path) -> Non
         ax1.plot(ep, [h["train_loss"] for h in hist], color="#1f77b4", alpha=0.35 + 0.2 * seed)
         ax1.plot(ep, [h["val_loss"] for h in hist], color="#d62728", alpha=0.35 + 0.2 * seed, linestyle="--")
         ax2.plot(ep, [h["val_macro_f1"] for h in hist], color="#2ca02c", alpha=0.35 + 0.2 * seed, label=f"seed {seed}")
-    ax1.set_title("Loss (solid: train, dashed: validation)", fontsize=9)
-    ax2.set_title("Validation macro-F1", fontsize=9)
+    ax1.set_title("Loss (solid: train, dashed: validation)", fontsize=7.5)
+    ax2.set_title("Validation macro-F1", fontsize=7.5)
     for ax in (ax1, ax2):
-        ax.set_xlabel("Epoch")
+        ax.set_xlabel("Epoch", fontsize=7.5)
+        ax.tick_params(labelsize=7)
         ax.grid(alpha=0.3)
-    ax2.legend(fontsize=8)
-    fig.suptitle(title, fontsize=10)
+    ax2.legend(fontsize=7)
     fig.tight_layout()
     fig.savefig(path, dpi=200)
     plt.close(fig)
@@ -109,7 +109,7 @@ def summarise(task_key: str, runs: pd.DataFrame) -> pd.DataFrame:
             for _, r in group.iterrows()
         }
         if any(histories.values()):  # the majority baseline has no training curve
-            plot_curves(histories, f"Task {task_key}: {config}", FIGURES_DIR / f"curves_{task_key}_{config}.png")
+            plot_curves(histories, FIGURES_DIR / f"curves_{task_key}_{config}.png")
         rows.append(row)
 
     table = pd.DataFrame(rows)

@@ -86,17 +86,18 @@ def plot_per_class(agg: pd.DataFrame) -> None:
     width = 0.8 / len(configs)
     colours = plt.get_cmap("tab10").colors
 
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=(5.8, 2.6))
     for k, config in enumerate(configs):
         sub = agg[agg["config"] == config].set_index("class").loc[order]
         x = np.arange(len(order)) + (k - (len(configs) - 1) / 2) * width
         ax.bar(x, sub["f1_mean"], width, yerr=sub["f1_std"].fillna(0), capsize=2,
                label=MODEL_NAMES.get(config, config), color=colours[k % 10])
-    ax.set_xticks(np.arange(len(order)), [f"{SHORT[c]}\n(n={support[c]})" for c in order], fontsize=8)
-    ax.set_ylabel("Test F1 (mean ± std, 3 seeds)")
+    ax.set_xticks(np.arange(len(order)), [f"{SHORT[c]}\n(n={support[c]})" for c in order], fontsize=6.5)
+    ax.tick_params(axis="y", labelsize=7)
+    ax.set_ylabel("Test F1", fontsize=7.5)
     ax.set_ylim(0, 1)
     ax.grid(axis="y", alpha=0.3)
-    ax.legend(fontsize=8, ncol=len(configs), loc="upper center", bbox_to_anchor=(0.5, 1.13), frameon=False)
+    ax.legend(fontsize=6.5, ncol=len(configs), columnspacing=1.2, handlelength=1.2, loc="upper center", bbox_to_anchor=(0.5, 1.13), frameon=False)
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "per_class_f1_B.png", dpi=200)
     plt.close(fig)
@@ -107,7 +108,7 @@ def plot_confusion_pair(classes: tuple[str, ...]) -> None:
     summary = pd.read_csv(TABLES_DIR / "summary_B.csv").set_index("config")
     panels = [("fusion_cnn", "Cross-entropy"), ("fusion_cnn_weighted", "Class-weighted")]
     labels = [SHORT.get(c, c.replace("_", " ")) for c in classes]
-    fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.6), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(5.8, 2.9), sharey=True)
     for ax, (config, title) in zip(axes, panels):
         run_id = summary.loc[config, "median_run"]
         metrics = json.loads((RESULTS_DIR / "runs" / run_id / "metrics.json").read_text())
@@ -116,12 +117,12 @@ def plot_confusion_pair(classes: tuple[str, ...]) -> None:
         ax.imshow(share, cmap="Blues", vmin=0, vmax=1)
         for i in range(len(classes)):
             for j in range(len(classes)):
-                ax.text(j, i, f"{matrix[i, j]}\n{share[i, j]:.0%}", ha="center", va="center", fontsize=7.5,
+                ax.text(j, i, f"{matrix[i, j]}\n{share[i, j]:.0%}", ha="center", va="center", fontsize=6,
                         color="white" if share[i, j] > 0.6 else "#1f2933")
-        ax.set_xticks(range(len(classes)), labels, rotation=40, ha="right", fontsize=7.5)
+        ax.set_xticks(range(len(classes)), labels, rotation=40, ha="right", fontsize=6.5)
         ax.set_title(f"{title} (seed {run_id.rsplit('-s', 1)[1]})", fontsize=9)
         ax.set_xlabel("Predicted", fontsize=8)
-    axes[0].set_yticks(range(len(classes)), labels, fontsize=7.5)
+    axes[0].set_yticks(range(len(classes)), labels, fontsize=6.5)
     axes[0].set_ylabel("True", fontsize=8)
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "confusion_B_pair.png", dpi=250)

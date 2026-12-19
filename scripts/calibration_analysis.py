@@ -123,7 +123,7 @@ def rare_class_mass(pooled: dict) -> pd.DataFrame:
 
 
 def plot(pooled: dict, path: Path) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(9.5, 4.0))
+    fig, axes = plt.subplots(1, 2, figsize=(5.8, 2.9))
     for ax, task_key in zip(axes, ("A", "B")):
         ax.plot([0, 1], [0, 1], color="#9c9c9c", linestyle="--", linewidth=1, zorder=1)
         for config, (label, colour, marker) in STYLE.items():
@@ -132,22 +132,23 @@ def plot(pooled: dict, path: Path) -> None:
             keep = bins["count"] >= MIN_BIN
             ece = expected_calibration_error(raw, y, N_BINS)
             ax.plot(bins["confidence"][keep], bins["accuracy"][keep], marker=marker, color=colour,
-                    markersize=5, markeredgecolor="white", markeredgewidth=0.6, linewidth=1.5,
+                    markersize=4, markeredgecolor="white", markeredgewidth=0.6, linewidth=1.2,
                     label=f"{label} (ECE {ece:.3f})", zorder=3)
         lo = 0.5 if task_key == "A" else 0.2
         ax.set_xlim(lo, 1.0)
         ax.set_ylim(lo, 1.0)
         ax.set_aspect("equal")
-        ax.set_title(f"Part {task_key}", fontsize=10)
-        ax.set_xlabel("confidence (top-class probability)")
-        ax.set_ylabel("accuracy")
+        ax.set_title(f"Part {task_key}", fontsize=8)
+        ax.set_xlabel("confidence", fontsize=7.5)
+        ax.set_ylabel("accuracy", fontsize=7.5)
+        ax.tick_params(labelsize=7)
         ax.grid(color="#e6e6e6", linewidth=0.8)
         ax.set_axisbelow(True)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
-        ax.legend(fontsize=8, frameon=False, loc="upper left")
+        ax.legend(fontsize=6.5, frameon=False, loc="upper left")
         ax.text(0.98, 0.03, "below the diagonal:\noverconfident", transform=ax.transAxes,
-                ha="right", va="bottom", fontsize=7, color="#6b6b6b")
+                ha="right", va="bottom", fontsize=6.5, color="#6b6b6b")
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=200, bbox_inches="tight")

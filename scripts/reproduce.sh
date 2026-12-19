@@ -82,6 +82,7 @@ step "analyses"
 "$PY" scripts/significance.py
 "$PY" scripts/per_event_analysis.py
 "$PY" scripts/calibration_analysis.py
+"$PY" scripts/robustness_checks.py
 if [[ "$MODE" == quick ]]; then
     "$PY" scripts/sensitivity_summary.py   # its 27 runs are not repeated by the other modes
 else

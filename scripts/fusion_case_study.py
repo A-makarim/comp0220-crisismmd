@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import re
 import textwrap
 from pathlib import Path
 
@@ -99,9 +100,9 @@ def main() -> None:
     n = len(chosen)
     cols_per_row = 3
     rows = -(-n // cols_per_row)
-    fig, axes = plt.subplots(rows, cols_per_row, figsize=(3.3 * cols_per_row, 4.4 * rows))
+    fig, axes = plt.subplots(rows, cols_per_row, figsize=(1.95 * cols_per_row, 2.45 * rows))
     tick = lambda ok: "✓" if ok else "✗"  # noqa: E731
-    for ax, (_, r) in zip(axes.flat, chosen.iterrows()):
+    for k, (ax, (_, r)) in enumerate(zip(axes.flat, chosen.iterrows())):
         with Image.open(RAW_DIR / r["image"]) as img:
             thumb = ImageOps.pad(img.convert("RGB"), (320, 320), color=(255, 255, 255))
         ax.imshow(thumb)
@@ -110,17 +111,18 @@ def main() -> None:
         colour = "#1a7f37" if r["group"] == "helps" else "#b42318"
         for spine in ax.spines.values():
             spine.set_edgecolor(colour)
-            spine.set_linewidth(2)
+            spine.set_linewidth(1.5)
         ax.set_title(
-            f"{'Fusion helps' if r['group'] == 'helps' else 'Fusion fails'}: {r['pattern']}\n"
-            f"true: {r['label']}  |  text {tick(r['text_ok'])}  image {tick(r['image_ok'])}  fusion {tick(r['fusion_ok'])}",
-            fontsize=7.5, color=colour,
+            f"({'abcdef'[k]}) {r['pattern']}\ntrue: {r['label'].replace('_', ' ')}\n"
+            f"text {tick(r['text_ok'])}  image {tick(r['image_ok'])}  fusion {tick(r['fusion_ok'])}",
+            fontsize=7, color=colour,
         )
-        caption = "\n".join(textwrap.wrap(r["tweet_text"], 42)[:4])
-        ax.text(0.5, -0.03, caption, transform=ax.transAxes, ha="center", va="top", fontsize=6.8)
+        text = re.sub(r"https?://\S+|[^\x00-\x7f]+\d?", "", r["tweet_text"])
+        caption = "\n".join(textwrap.wrap(" ".join(text.split()), 34)[:4])
+        ax.text(0.5, -0.03, caption, transform=ax.transAxes, ha="center", va="top", fontsize=6.5)
     for ax in list(axes.flat)[n:]:
         ax.axis("off")
-    fig.tight_layout(h_pad=3)
+    fig.tight_layout(h_pad=2)
     out = FIGURES_DIR / f"fusion_cases_{args.task}.png"
     fig.savefig(out, dpi=200, bbox_inches="tight")
     print(f"saved {out}")
