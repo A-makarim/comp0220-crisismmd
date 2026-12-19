@@ -76,6 +76,9 @@ step "analyses"
 "$PY" scripts/significance.py
 "$PY" scripts/per_event_analysis.py
 "$PY" scripts/calibration_analysis.py
+if [[ "$MODE" == quick ]]; then
+    "$PY" scripts/sensitivity_summary.py   # its 27 runs are not part of the full mode
+fi
 if [[ "$MODE" == full ]]; then
     # these need the raw images or the checkpoints of every run
     "$PY" scripts/fusion_case_study.py --task A
