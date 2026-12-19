@@ -36,10 +36,16 @@ INTENSITY_HIGH = 300.0                      # high-demand winter evening on the 
 STAGE_ORDER = ["Development", "Final training", "Part C extension", "Artefact production", "Failed"]
 # Hand-placed labels for points that would otherwise overlap: (dx, dy, alignment)
 LABEL_OFFSETS = {
-    ("A", "text_bilstm"): (-5, -10, "right"),
+    ("A", "text_cnn"): (-6, -2, "right"),
+    ("A", "text_bilstm"): (6, -3, "left"),
 }
 COLOURS = {"Development": "#ff7f0e", "Final training": "#1f77b4", "Part C extension": "#2ca02c",
            "Artefact production": "#9467bd", "Failed": "#d62728"}
+
+
+MODEL_NAMES = {"majority": "Majority", "text_cnn": "Text (TextCNN)", "text_bilstm": "Text (BiLSTM)",
+               "image_mlp": "Image", "fusion_cnn": "Fusion (TextCNN)", "fusion_bilstm": "Fusion (BiLSTM)",
+               "fusion_cnn_weighted": "Fusion (weighted)"}
 
 
 def stage(row: pd.Series) -> str:
@@ -212,11 +218,12 @@ def plot(t1: pd.DataFrame, t2: pd.DataFrame, runs: pd.DataFrame, scaling: pd.Dat
     markers = {"A": "o", "B": "s", "C1": "^"}
     for task, sub in trained.groupby("task"):
         ax.scatter(sub["energy_kwh"] * 1000, sub["test_macro_f1"], marker=markers.get(task, "o"), s=45,
-                   label=f"Task {task}")
+                   label=f"Part {task}")
         for _, r in sub.iterrows():
             dx, dy, ha = LABEL_OFFSETS.get((task, r["config"]), (5, 2, "left"))
-            ax.annotate(r["config"], (r["energy_kwh"] * 1000, r["test_macro_f1"]), fontsize=6.5,
+            ax.annotate(MODEL_NAMES.get(r["config"], r["config"]), (r["energy_kwh"] * 1000, r["test_macro_f1"]), fontsize=6.5,
                         xytext=(dx, dy), textcoords="offset points", ha=ha)
+    ax.set_xlim(right=trained["energy_kwh"].max() * 1000 * 1.18)
     ax.set_xlabel("Energy for 3 seeds (Wh)")
     ax.set_ylabel("Test macro-F1 (mean)")
     ax.set_title("Performance against energy per model configuration", fontsize=10, loc="left")
@@ -251,10 +258,10 @@ def plot(t1: pd.DataFrame, t2: pd.DataFrame, runs: pd.DataFrame, scaling: pd.Dat
     err = [central - scaling["emissions_kg_low"] * 1000, scaling["emissions_kg_high"] * 1000 - central]
     ax.bar(x, central, color="#1f77b4", yerr=err, capsize=4)
     for i, v in enumerate(central):
-        ax.text(i + 0.12, v, f"{v:.1f} g", ha="left", va="center", fontsize=8)
+        ax.text(i + 0.07, v * 1.05, f"{v:.1f} g", ha="left", va="bottom", fontsize=8)
     ax.set_xticks(x, [f"{r['scenario']} ({r['dataset_examples']:,} examples)" for _, r in scaling.iterrows()])
     ax.set_yscale("log")
-    ax.set_ylabel("Operational emissions (gCO2e, log scale)")
+    ax.set_ylabel("Emissions (gCO2e, log scale)")
     ax.set_title("Scaling scenarios (error bars: carbon-intensity range)", fontsize=10, loc="left")
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "env_scaling.png", dpi=200)
