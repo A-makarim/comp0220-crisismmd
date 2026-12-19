@@ -86,3 +86,28 @@ log (`results/tables/experiments.csv`):
 For task B, `affected_individuals` has 4 correct out of 9, and
 `rescue_volunteering_or_donation_effort` has 107 correct out of 126, as in the README.
 Both runs print the same scikit-learn FutureWarning. I only checked these two checkpoints.
+
+## Pinned package versions (`requirements-lock.txt`)
+
+Same laptop. The lock file says it was made with Python 3.10.11 and the CUDA build of
+PyTorch. Only Python 3.13.2 is installed here, so I could not test Python 3.10. I made a
+second virtual environment on Python 3.13.2 and installed the pinned versions with the CPU
+build of PyTorch:
+
+```
+pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements-lock.txt
+pip install -e .
+```
+
+Every pinned version installed without errors and the installed versions match the file
+(for example numpy 2.2.6, scikit-learn 1.7.2, scipy 1.15.3, codecarbon 3.3.3). Setup took
+about 3 min 50 s. `bash scripts/reproduce.sh quick` then took 98 s, exited with code 0 and
+ended with:
+
+```
+13 tables compared, tolerance 0.0005: all within tolerance
+```
+
+All 13 tables again had a largest difference of 0.0000, the same as with the newest package
+versions. This does not show that Python 3.10 works. I did not run `train` or `full` mode.
