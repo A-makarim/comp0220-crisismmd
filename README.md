@@ -153,7 +153,7 @@ used for every run in `results/`.
 One command checks the results without touching the committed `results/`:
 
 ```bash
-bash scripts/reproduce.sh quick   # ~4 min on a CPU: rebuilds 12 result tables from the saved
+bash scripts/reproduce.sh quick   # 1-4 min on a CPU: rebuilds 13 result tables from the saved
                                   # run log and test predictions, then compares
 bash scripts/reproduce.sh train   # re-trains every final configuration from the image features in
                                   # cache/, no image download, then compares
