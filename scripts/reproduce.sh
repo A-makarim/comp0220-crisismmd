@@ -2,7 +2,7 @@
 # Reproduce the results with one command, without touching the committed results/.
 #
 #   bash scripts/reproduce.sh quick   # rebuild every table from the saved run log and
-#                                     # predictions (needs only the label splits; ~4 min CPU)
+#                                     # predictions (needs only the label splits; 1-4 min CPU)
 #   bash scripts/reproduce.sh train   # re-train every final configuration from the committed
 #                                     # image features, no image download
 #   bash scripts/reproduce.sh full    # download the data, extract features, train every
