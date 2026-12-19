@@ -57,3 +57,32 @@ Nothing failed. A few things were unclear:
 * The README says it was tested with Python 3.10. I used 3.13.2 and PyTorch 2.16, which are
   newer than the versions in `requirements-lock.txt`, and the results were still identical.
 * The quick run was done only once. I did not try the `train` or `full` modes.
+
+## Unit tests (`pytest`)
+
+Same laptop and environment (Python 3.13.2, PyTorch 2.16.0 CPU), run from the repository
+root on `main`. All tests passed in about 12 seconds (pytest reports 10.09 s):
+
+```
+======================= 69 passed, 1 warning in 10.09s ========================
+```
+
+The one warning is a scikit-learn FutureWarning from `test_report_counts_correct_per_class`:
+the default value of `average` will change from None to 'binary' in version 1.12. It does not
+affect the result today, but the test could break after a scikit-learn upgrade. I did not
+change anything.
+
+## Committed checkpoints
+
+Same laptop and environment. I ran `python scripts/evaluate_checkpoint.py` on both committed
+checkpoints. Each took about 8 seconds on the CPU. Both match the README table and the run
+log (`results/tables/experiments.csv`):
+
+| Task | Run | Test macro-F1 here | Test macro-F1 in README | Test accuracy here | Test accuracy in run log |
+|---|---|---|---|---|---|
+| A | R015 (seed 1) | 0.8653 | 0.865 | 0.8807 | 0.8807 |
+| B | R031 (seed 1) | 0.7289 | 0.729 | 0.8314 | 0.8314 |
+
+For task B, `affected_individuals` has 4 correct out of 9, and
+`rescue_volunteering_or_donation_effort` has 107 correct out of 126, as in the README.
+Both runs print the same scikit-learn FutureWarning. I only checked these two checkpoints.
