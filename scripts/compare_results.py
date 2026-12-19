@@ -50,7 +50,7 @@ def compare_table(name: str, ref_dir: Path, new_dir: Path, tol: float) -> tuple[
     keys, metrics = TABLES[name]
     ref_path, new_path = ref_dir / name, new_dir / name
     if not new_path.exists():
-        return "missing in reproduction", None, True  # not produced in this mode
+        return "skipped (not rebuilt in this mode)", None, True
     ref = pd.read_csv(ref_path).set_index(keys)
     new = pd.read_csv(new_path).set_index(keys)
     missing = ref.index.difference(new.index)
