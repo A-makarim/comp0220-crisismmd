@@ -1,0 +1,21 @@
+{
+  "args": {
+    "variant": "baseline_no_indicators",
+    "dropout": 0.3,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "run_type": "final",
+    "max_epochs": 20,
+    "purpose": "Part C1 control: simple fusion without indicators"
+  },
+  "seed": 1,
+  "variant": {
+    "availability_indicators": false,
+    "dropout": false
+  },
+  "modality_dropout": 0.0,
+  "fusion": "fusion_cnn"
+}

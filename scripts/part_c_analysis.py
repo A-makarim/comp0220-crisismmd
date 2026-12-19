@@ -1,8 +1,10 @@
-"""Summarise Part C1 (missing modalities): tables and a robustness figure.
+"""Summarise Part C1 (missing modalities): tables, bootstrap and a figure.
 
 Outputs:
 * results/tables/summary_C.csv          mean and std of test macro-F1 per variant and condition
 * results/tables/tuning_C.csv           validation-only tuning of the modality-dropout rate
+* results/tables/affected_only_C.csv    scores on the examples that lost a modality
+* results/tables/significance_C.csv     paired bootstrap between variants on those examples
 * results/figures/missing_modalities_C.png
 
 Usage:
@@ -22,79 +24,123 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from crisismmd.paths import FIGURES_DIR, TABLES_DIR  # noqa: E402
+from crisismmd.data import get_task  # noqa: E402
+from crisismmd.metrics import macro_f1  # noqa: E402
+from crisismmd.paths import FIGURES_DIR, PREDICTIONS_DIR, TABLES_DIR  # noqa: E402
 
 CONDITIONS = ["complete", "text_25", "text_50", "image_25", "image_50"]
 LABELS = {"complete": "complete", "text_25": "25% text\nmissing", "text_50": "50% text\nmissing",
           "image_25": "25% images\nmissing", "image_50": "50% images\nmissing"}
-NAMES = {"baseline": "Simple fusion (baseline)", "dropout": "Modality dropout + indicators",
-         "dropout_no_indicators": "Modality dropout, no indicators (ablation)"}
-COLOURS = {"baseline": "#7f7f7f", "dropout": "#1f77b4", "dropout_no_indicators": "#ff7f0e"}
+NAMES = {"baseline": "Fusion (baseline)", "baseline_no_indicators": "Fusion, no indicators",
+         "dropout": "Dropout + indicators", "dropout_no_indicators": "Dropout, no indicators",
+         "switch": "Single model of the remaining input"}
+VARIANTS = [v for v in NAMES if v != "switch"]
+COLOURS = {"baseline": "#7f7f7f", "baseline_no_indicators": "#c4c4c4", "dropout": "#1f77b4",
+           "dropout_no_indicators": "#ff7f0e", "switch": "#2ca02c"}
+MISSING = CONDITIONS[1:]
+# (A, B): the bootstrap reports A - B. The first pair is the stated hypothesis; the others
+# separate the effect of modality dropout from that of the indicators.
+COMPARISONS = [
+    ("dropout", "baseline"),
+    ("dropout_no_indicators", "baseline_no_indicators"),
+    ("dropout_no_indicators", "baseline"),
+    ("dropout_no_indicators", "dropout"),
+    ("baseline_no_indicators", "baseline"),
+    ("dropout_no_indicators", "switch"),
+]
 
 
-def affected_only(final: pd.DataFrame) -> pd.DataFrame:
+def load_test_predictions(final: pd.DataFrame) -> tuple[np.ndarray, dict, dict]:
+    """Labels, the examples affected by each condition, and predictions[variant, condition][seed]."""
+    y, affected, preds = None, {}, {}
+    for _, run in final.sort_values("seed").iterrows():
+        table = pd.read_csv(PREDICTIONS_DIR / f"{run['experiment_id']}_test.csv", dtype={"image_id": str})
+        for c in MISSING:
+            sub = table[table["condition"] == c]
+            mask = sub[f"{c.split('_')[0]}_avail"].to_numpy() == 0
+            if y is None:
+                y, image_ids = sub["label"].to_numpy(), sub["image_id"].to_numpy()
+            if not (np.array_equal(y, sub["label"]) and np.array_equal(affected.setdefault(c, mask), mask)):
+                raise ValueError(f"{run['experiment_id']}: examples or masks differ between runs")
+            preds.setdefault((run["variant"], c), []).append(sub["pred"].to_numpy())
+
+    # Without any fusion: use the Part A image model if the text is missing, and the text model
+    # if the image is missing.
+    classes = list(get_task("A").classes)
+    for config, modality in (("image_mlp", "text"), ("text_cnn", "image")):
+        for seed in range(3):
+            (path,) = PREDICTIONS_DIR.glob(f"R*-A-{config}-s{seed}_test.csv")
+            table = pd.read_csv(path, dtype={"image_id": str})
+            if not np.array_equal(table["image_id"], image_ids):
+                raise ValueError(f"{path.name}: row order differs")
+            for c in MISSING:
+                if c.startswith(modality):
+                    preds.setdefault(("switch", c), []).append(table["pred"].map(classes.index).to_numpy())
+    return y, affected, preds
+
+
+def affected_only(y: np.ndarray, affected: dict, preds: dict) -> pd.DataFrame:
     """Macro-F1 restricted to test examples whose text or image was removed.
 
     Condition-level scores mix affected and unaffected examples (75% of the examples
     are complete in a 25%-missing condition), which dilutes differences between models.
     """
-    from crisismmd.metrics import macro_f1
-    from crisismmd.paths import PREDICTIONS_DIR
-
     rows = []
-    for _, run in final.iterrows():
-        preds = pd.read_csv(PREDICTIONS_DIR / f"{run['experiment_id']}_test.csv")
-        for condition in CONDITIONS[1:]:
-            modality = condition.split("_")[0]
-            sub = preds[(preds["condition"] == condition) & (preds[f"{modality}_avail"] == 0)]
-            rows.append({"variant": run["variant"], "seed": run["seed"], "condition": condition,
-                         "n": len(sub), "macro_f1": macro_f1(sub["label"], sub["pred"], 2)})
-    long = pd.DataFrame(rows)
-    return (long.groupby(["variant", "condition"], sort=False)
-                .agg(n=("n", "first"), macro_f1_mean=("macro_f1", "mean"), macro_f1_std=("macro_f1", "std"))
-                .reset_index())
+    for variant in NAMES:
+        scores = np.array([[macro_f1(y[affected[c]], p[affected[c]], 2) for p in preds[variant, c]] for c in MISSING])
+        for c, s in [*zip(MISSING, scores), ("average", scores.mean(axis=0))]:
+            rows.append({"variant": variant, "condition": c, "n": int(affected[c].sum()) if c in affected else "",
+                         "macro_f1_mean": s.mean(), "macro_f1_std": s.std(ddof=1)})
+    return pd.DataFrame(rows)
 
 
-def affected_significance(final: pd.DataFrame, n_resamples: int = 2000) -> pd.DataFrame:
-    """Paired bootstrap of the proposed model's gain on the examples that lost a modality.
+def affected_significance(y: np.ndarray, affected: dict, preds: dict, n_resamples: int = 2000) -> pd.DataFrame:
+    """Paired bootstrap on the examples that lost a modality.
 
     Each resample draws test tweets once and applies them to every condition, seed and
-    variant. The row ``average`` is the mean gain over the four missing-input conditions.
+    variant. The row ``average`` is the mean over the four missing-input conditions.
     """
-    from crisismmd.metrics import macro_f1
-    from crisismmd.paths import PREDICTIONS_DIR
+    def scores(idx: np.ndarray) -> np.ndarray:
+        out = np.empty((len(NAMES), len(MISSING) + 1))
+        for k, variant in enumerate(NAMES):
+            for m, c in enumerate(MISSING):
+                rows = idx[affected[c][idx]]
+                out[k, m] = np.mean([macro_f1(y[rows], p[rows], 2) for p in preds[variant, c]])
+        out[:, -1] = out[:, :-1].mean(axis=1)
+        return out
 
-    conditions = CONDITIONS[1:]
-    y, affected, preds = None, {}, {}
-    for _, run in final.iterrows():
-        table = pd.read_csv(PREDICTIONS_DIR / f"{run['experiment_id']}_test.csv")
-        for c in conditions:
-            sub = table[table["condition"] == c]
-            mask = sub[f"{c.split('_')[0]}_avail"].to_numpy() == 0
-            if y is None:
-                y = sub["label"].to_numpy()
-            if not (np.array_equal(y, sub["label"]) and np.array_equal(affected.setdefault(c, mask), mask)):
-                raise ValueError(f"{run['experiment_id']}: examples or masks differ between runs")
-            preds.setdefault((run["variant"], c), []).append(sub["pred"].to_numpy())
-
-    def gains(idx: np.ndarray, other: str) -> list[float]:
-        out = []
-        for c in conditions:
-            rows = idx[affected[c][idx]]
-            score = {v: np.mean([macro_f1(y[rows], p[rows], 2) for p in preds[v, c]]) for v in ("dropout", other)}
-            out.append(score["dropout"] - score[other])
-        return [*out, float(np.mean(out))]
-
+    rng = np.random.default_rng(0)
+    observed = scores(np.arange(len(y)))
+    samples = np.array([scores(rng.integers(0, len(y), len(y))) for _ in range(n_resamples)])
+    position = {v: k for k, v in enumerate(NAMES)}
     rows = []
-    for other in ("baseline", "dropout_no_indicators"):
-        rng = np.random.default_rng(0)
-        observed = gains(np.arange(len(y)), other)
-        samples = np.array([gains(rng.integers(0, len(y), len(y)), other) for _ in range(n_resamples)])
-        low, high = np.percentile(samples, [2.5, 97.5], axis=0)
-        for c, d, lo, hi in zip([*conditions, "average"], observed, low, high):
-            rows.append({"comparison": f"dropout - {other}", "condition": c, "macro_f1_diff": d,
+    for a, b in COMPARISONS:
+        diff = observed[position[a]] - observed[position[b]]
+        low, high = np.percentile(samples[:, position[a]] - samples[:, position[b]], [2.5, 97.5], axis=0)
+        for c, d, lo, hi in zip([*MISSING, "average"], diff, low, high):
+            rows.append({"comparison": f"{a} - {b}", "condition": c, "macro_f1_diff": d,
                          "ci95_low": lo, "ci95_high": hi, "significant": bool(lo > 0 or hi < 0)})
     return pd.DataFrame(rows)
+
+
+def plot_affected(affected: pd.DataFrame, path: Path) -> None:
+    fig, ax = plt.subplots(figsize=(5.8, 2.5))
+    width = 0.84 / len(NAMES)
+    order = [*MISSING, "average"]
+    for k, variant in enumerate(NAMES):
+        sub = affected[affected["variant"] == variant].set_index("condition").loc[order]
+        ax.errorbar(np.arange(len(order)) + (k - (len(NAMES) - 1) / 2) * width, sub["macro_f1_mean"],
+                    yerr=sub["macro_f1_std"], fmt="o", markersize=4.5, elinewidth=1, capsize=2,
+                    color=COLOURS[variant], label=NAMES[variant])
+    ax.axvline(len(order) - 1.5, color="#c8c8c8", linewidth=0.8)
+    ax.set_xticks(range(len(order)), [LABELS.get(c, "average") for c in order], fontsize=7)
+    ax.set_ylabel("Test macro-F1", fontsize=7.5)
+    ax.tick_params(axis="y", labelsize=7)
+    ax.grid(axis="y", alpha=0.3)
+    ax.legend(fontsize=6.5, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.24), frameon=False)
+    fig.tight_layout()
+    fig.savefig(path, dpi=250)
+    plt.close(fig)
 
 
 def main() -> None:
@@ -108,7 +154,7 @@ def main() -> None:
 
     final = runs[runs["run_type"] == "final"]
     rows = []
-    for variant in NAMES:
+    for variant in VARIANTS:
         group = final[final["variant"] == variant]
         if group.empty:
             continue
@@ -125,33 +171,19 @@ def main() -> None:
     print("\ntest macro-F1 (mean of 3 seeds):")
     print(show.to_string(index=False, float_format=lambda x: f"{x:.4f}"))
 
-    affected = affected_only(final)
+    y, masks, preds = load_test_predictions(final)
+    affected = affected_only(y, masks, preds)
     affected.to_csv(TABLES_DIR / "affected_only_C.csv", index=False, float_format="%.4f")
     print("\ntest macro-F1 on the examples that actually lost a modality (mean of 3 seeds):")
     print(affected.pivot(index="variant", columns="condition", values="macro_f1_mean")
-                  .reindex(columns=CONDITIONS[1:]).to_string(float_format=lambda x: f"{x:.4f}"))
+                  .loc[list(NAMES), [*MISSING, "average"]].to_string(float_format=lambda x: f"{x:.4f}"))
 
-    gains = affected_significance(final)
+    gains = affected_significance(y, masks, preds)
     gains.to_csv(TABLES_DIR / "significance_C.csv", index=False, float_format="%.4f")
-    print("\ngain of modality dropout + indicators on affected examples (paired bootstrap):")
+    print("\npaired bootstrap on the affected examples:")
     print(gains.to_string(index=False, float_format=lambda x: f"{x:+.4f}"))
 
-    fig, ax = plt.subplots(figsize=(9, 3.6))
-    width = 0.8 / len(table)
-    x = np.arange(len(CONDITIONS))
-    for k, (_, r) in enumerate(table.iterrows()):
-        means = [r[f"test_{c}_mean"] for c in CONDITIONS]
-        stds = [r[f"test_{c}_std"] for c in CONDITIONS]
-        ax.bar(x + (k - (len(table) - 1) / 2) * width, means, width, yerr=stds, capsize=2,
-               color=COLOURS[r["variant"]], label=NAMES[r["variant"]])
-    ax.set_xticks(x, [LABELS[c] for c in CONDITIONS], fontsize=8)
-    ax.set_ylabel("Test macro-F1 (mean ± std, 3 seeds)")
-    lo = min(table[[f"test_{c}_mean" for c in CONDITIONS]].min()) - 0.05
-    ax.set_ylim(max(0, lo), 0.9)
-    ax.grid(axis="y", alpha=0.3)
-    ax.legend(fontsize=8, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.14), frameon=False)
-    fig.tight_layout()
-    fig.savefig(FIGURES_DIR / "missing_modalities_C.png", dpi=200)
+    plot_affected(affected, FIGURES_DIR / "missing_modalities_C.png")
     print(f"\nsaved {FIGURES_DIR / 'missing_modalities_C.png'}")
 
 
