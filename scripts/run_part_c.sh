@@ -25,6 +25,8 @@ echo "modality dropout rate: $P"
 
 "$PY" scripts/run_part_c.py --variant baseline --seeds 0 1 2 --run-type final \
     --purpose "Part C1 baseline: simple fusion"
+"$PY" scripts/run_part_c.py --variant baseline_no_indicators --seeds 0 1 2 --run-type final \
+    --purpose "Part C1 control: simple fusion without indicators"
 "$PY" scripts/run_part_c.py --variant dropout --dropout "$P" --seeds 0 1 2 --run-type final \
     --purpose "Part C1 proposed: modality dropout + availability indicators"
 "$PY" scripts/run_part_c.py --variant dropout_no_indicators --dropout "$P" --seeds 0 1 2 --run-type final \

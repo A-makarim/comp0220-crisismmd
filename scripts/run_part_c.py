@@ -45,6 +45,7 @@ from crisismmd.train import TrainConfig, make_loader, predict, set_seed, train  
 FUSION = "fusion_cnn"  # best fusion encoder on Part A validation macro-F1
 VARIANTS = {
     "baseline": {"availability_indicators": True, "dropout": False},
+    "baseline_no_indicators": {"availability_indicators": False, "dropout": False},
     "dropout": {"availability_indicators": True, "dropout": True},
     "dropout_no_indicators": {"availability_indicators": False, "dropout": True},
 }

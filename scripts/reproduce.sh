@@ -2,12 +2,14 @@
 # Reproduce the results with one command, without touching the committed results/.
 #
 #   bash scripts/reproduce.sh quick   # rebuild every table from the saved run log and
-#                                     # predictions (needs only the label splits; ~1.5 min CPU)
+#                                     # predictions (needs only the label splits; ~4 min CPU)
+#   bash scripts/reproduce.sh train   # re-train every final configuration from the committed
+#                                     # image features, no image download
 #   bash scripts/reproduce.sh full    # download the data, extract features, train every
 #                                     # final configuration and re-run all analyses
 #                                     # (~1.4 GB download, ~20 min on an RTX 4050)
 #
-# Both modes finish by comparing the new tables with the committed ones
+# All modes finish by comparing the new tables with the committed ones
 # (scripts/compare_results.py). Outputs go to $OUT (default results_repro/) and,
 # for the full mode, checkpoints to $OUT/checkpoints.
 set -euo pipefail
@@ -48,11 +50,15 @@ quick)
     cp results/tables/experiments.csv results/tables/part_c_runs.csv "$OUT/tables/"
     TOL=${TOL:-0.0005}   # only rounding differences are expected
     ;;
-full)
+train|full)
     fresh_out
     step "data and image features"
-    "$PY" scripts/download_data.py
-    "$PY" scripts/extract_image_features.py
+    if [[ "$MODE" == full ]]; then
+        "$PY" scripts/download_data.py
+        "$PY" scripts/extract_image_features.py
+    else
+        "$PY" scripts/download_data.py --splits-only   # features come from cache/
+    fi
     step "Part A"
     bash scripts/run_part_a.sh
     step "Part B"
@@ -62,7 +68,7 @@ full)
     TOL=${TOL:-0.02}     # GPU kernels are not bit-for-bit deterministic
     ;;
 *)
-    echo "usage: bash scripts/reproduce.sh [quick|full]" >&2
+    echo "usage: bash scripts/reproduce.sh [quick|train|full]" >&2
     exit 2
     ;;
 esac
@@ -76,13 +82,14 @@ step "analyses"
 "$PY" scripts/significance.py
 "$PY" scripts/per_event_analysis.py
 "$PY" scripts/calibration_analysis.py
+"$PY" scripts/robustness_checks.py
 if [[ "$MODE" == quick ]]; then
-    "$PY" scripts/sensitivity_summary.py   # its 27 runs are not part of the full mode
+    "$PY" scripts/sensitivity_summary.py   # its 27 runs are not repeated by the other modes
+else
+    "$PY" scripts/shortcut_test.py         # needs the checkpoints of every run
 fi
 if [[ "$MODE" == full ]]; then
-    # these need the raw images or the checkpoints of every run
-    "$PY" scripts/fusion_case_study.py --task A
-    "$PY" scripts/shortcut_test.py
+    "$PY" scripts/fusion_case_study.py --task A   # shows the images
 fi
 "$PY" scripts/environmental_report.py
 

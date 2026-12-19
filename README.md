@@ -52,21 +52,28 @@ exact McNemar test per seed (`python scripts/significance.py`, full table in
 
 * fusion beats text and image alone in both tasks (all intervals above zero);
 * TextCNN vs BiLSTM is not significant, either alone or inside the fusion model;
-* class weighting in Part B improves macro-F1 significantly (+0.052, CI +0.004 to +0.093)
-  but not per-example correctness (McNemar p = 0.91): it moves errors away from the rare
-  classes rather than removing them.
+* class weighting in Part B raises macro-F1 by 0.052 (CI +0.004 to +0.093), but almost all
+  of it comes from `affected_individuals` (nine test examples): the other four classes change
+  by 0.001, and the gain does not survive Holm's correction for the eight comparisons.
 
 ### Part C1: missing modalities (task A splits)
 
 | Variant | Complete | 25% / 50% text missing | 25% / 50% images missing |
 |---|---|---|---|
-| Simple fusion | 0.863 | 0.845 / 0.825 | 0.842 / 0.822 |
+| Simple fusion (with indicators) | 0.863 | 0.845 / 0.825 | 0.842 / 0.822 |
+| Simple fusion, no indicators (control) | 0.862 | 0.844 / 0.823 | 0.841 / 0.825 |
 | Modality dropout (p = 0.15) + indicators | 0.862 | 0.851 / 0.824 | 0.845 / 0.830 |
 | Modality dropout, no indicators (ablation) | 0.864 | 0.854 / 0.824 | 0.848 / 0.834 |
 
-On the examples that actually lost a modality, modality dropout scores 0.3 to 2.3 points
-higher (1.1 on average), but the average gain is not significant (95% CI -0.2 to +2.5,
-`results/tables/significance_C.csv`). The availability indicators do not help.
+On the examples that actually lost a modality (`results/tables/affected_only_C.csv`,
+`significance_C.csv`), average macro-F1:
+
+* dropout with indicators against the baseline, the stated hypothesis: +1.1 points, 95% CI
+  -0.2 to +2.5, not significant;
+* dropout without indicators against the control: +1.5 points, CI +0.4 to +2.6 (the control was
+  added after seeing the first results);
+* using the single-modality model of the remaining input scores the same as the best dropout
+  model (0.800).
 
 ### Further analyses
 
@@ -76,24 +83,28 @@ higher (1.1 on average), but the average gain is not significant (95% CI -0.2 to
   and the Sri Lanka floods. Fusion is never significantly worse than the better single
   model; predicting each event's training majority already scores 0.53 macro-F1 (Part A).
 * Keyword shortcut (`results/tables/shortcut_summary.md`): all training tweets with
-  *mora* come from the Sri Lanka floods (Cyclone Mora) and 88% are not informative.
+  *mora* come from the Sri Lanka floods (Cyclone Mora) and 87% are not informative.
   Appending the word to correctly classified informative tweets from other events flips
-  18% of them for the TextCNN and the CNN fusion model, against 0.2% for 20 matched
-  control words.
+  18% of them for the TextCNN and the CNN fusion model, against 0.2% for 20
+  neutral control words and 1-2% for seven other words typical of not-informative tweets.
 * Calibration (`results/tables/calibration_summary.md`): text models are
-  overconfident, image models slightly underconfident and fusion is the best calibrated;
+  overconfident, image models slightly underconfident; fusion has the lowest error in Part A;
   temperature scaling fitted on validation cuts the test ECE of every model by 31 to 57%.
 * Sensitivity (`results/tables/sensitivity.csv`, validation only): changing the layer sizes,
   learning rate, dropout or vocabulary cut-off one at a time never improves the Part A
   fusion model by more than 0.005. In Part B, class weights (0.709) and a weighted
   sampler (0.699) both beat plain cross-entropy (0.662).
 
+* Simpler alternatives (`results/tables/robustness.csv`): averaging the text and image
+  probabilities gives 0.857 in Part A (fusion 0.866) and 0.635 in Part B (fusion 0.682).
+  Near-copies of training images in the test split do not change the results.
+
 ### Environmental impact
 
-74 logged runs used 16.55 Wh measured with CodeCarbon (3.59 gCO2e, range
-2.1-5.0 g), plus an estimated upper bound of 7.3 Wh of start-up overhead outside the
-measured windows. Development was the largest stage (48%),
-mostly the sensitivity check; final training was 29%.
+79 logged runs used 19.74 Wh measured with CodeCarbon (4.29 gCO2e, range 2.4-5.9 g), plus an
+estimated upper bound of 7.6 Wh of start-up overhead outside the measured windows.
+Development was the largest stage (49%), mostly the sensitivity check; final training was 24%.
+Repeating the whole pipeline once to verify it used another 11.59 Wh.
 
 Figures: [`results/figures/`](results/figures/); tables: [`results/tables/`](results/tables/).
 
@@ -137,23 +148,25 @@ used for every run in `results/`.
 One command checks the results without touching the committed `results/`:
 
 ```bash
-bash scripts/reproduce.sh quick   # ~1.5 min on a CPU: rebuilds 10 result tables from the saved
+bash scripts/reproduce.sh quick   # ~4 min on a CPU: rebuilds 12 result tables from the saved
                                   # run log and test predictions, then compares
+bash scripts/reproduce.sh train   # re-trains every final configuration from the image features in
+                                  # cache/, no image download, then compares
 bash scripts/reproduce.sh full    # downloads the data, re-trains every final configuration
                                   # (~20 min on an RTX 4050), re-runs all analyses, then compares
 ```
 
 Quick mode rebuilds the summary tables of Parts A, B and C, the per-class and
 affected-individuals tables, the significance tests, the per-event scores, the calibration
-table and the sensitivity table. The mora counterfactual test and the case-study figure need every
-checkpoint or the raw images, so only `full` reruns them.
+table, the sensitivity table and the robustness checks. The mora counterfactual test and the case-study figure need every
+checkpoint or the raw images: `train` reruns the first and `full` both.
 
-Both write to `results_repro/` (set `OUT` to change it; the script refuses to overwrite a
+All modes write to `results_repro/` (set `OUT` to change it; the script refuses to overwrite a
 directory it did not create) and end with
 `scripts/compare_results.py`, which matches the new tables against the committed ones
 and lists any value that differs by more than the tolerance (0.0005 for `quick`, 0.02
-for `full`, since GPU kernels can differ between machines). On our laptop the `full` mode
-re-trained all 43 runs in 19 minutes (11.6 Wh, logged in
+for the other two, since GPU kernels can differ between machines). On our laptop the `full` mode
+re-trained 43 runs in 19 minutes (11.6 Wh, logged in
 `results/runs/verification_runs.csv`) and reproduced all nine tables compared
 exactly: the predictions are bit-identical. Any script can be
 pointed at another output directory with `CRISISMMD_RESULTS` and `CRISISMMD_CHECKPOINTS`,
@@ -166,7 +179,7 @@ python scripts/download_data.py            # official splits (SHA-256 checked) +
 python scripts/extract_image_features.py   # frozen ResNet18 features -> cache/ (77 s on an RTX 4050)
 bash scripts/run_part_a.sh                 # Part A: 16 runs + summary
 FUSION=fusion_cnn bash scripts/run_part_b.sh   # Part B: 13 runs + summary
-bash scripts/run_part_c.sh                 # Part C1: 3 tuning + 9 final runs
+bash scripts/run_part_c.sh                 # Part C1: 3 tuning + 12 final runs
 bash scripts/run_sensitivity.sh            # fixed settings, one change at a time: 27 runs, validation only
 python scripts/fusion_case_study.py --task A
 python scripts/part_b_analysis.py
@@ -174,6 +187,7 @@ python scripts/part_c_analysis.py
 python scripts/environmental_report.py
 python scripts/significance.py           # bootstrap + McNemar on saved test predictions (~30 s CPU)
 python scripts/per_event_analysis.py     # per-event scores + bootstrap CIs (~1 min CPU)
+python scripts/robustness_checks.py      # simpler alternatives, near-duplicate images (~30 s CPU)
 python scripts/shortcut_test.py          # counterfactual test of the mora shortcut (~2 min GPU)
 python scripts/calibration_analysis.py   # ECE, temperature scaling, reliability diagrams (~10 s CPU)
 pytest                                     # unit tests
@@ -190,8 +204,8 @@ python scripts/run_experiment.py --task A --model text_cnn --run-type debug --fr
 
 All runs use Adam (lr 1e-3), batch size 64, at most 20 epochs and early stopping
 on validation macro-F1 with patience 3; final comparisons use seeds 0, 1 and 2.
-The test split is only evaluated for `--run-type final`. Everything also runs on
-a CPU; only feature extraction benefits noticeably from a GPU.
+The test split is only evaluated for `--run-type final`. Everything also runs on a CPU: one
+fusion run takes 76 s there against 11 s on the GPU, with the cached image features.
 
 ## Outputs
 

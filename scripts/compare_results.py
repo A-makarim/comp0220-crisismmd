@@ -37,6 +37,8 @@ TABLES = {
     "per_event.csv": (["task", "event"], ["event_prior", "text_cnn_mean", "image_mlp_mean",
                                           "fusion_cnn_mean", "fusion_cnn_weighted_mean"]),
     "calibration.csv": (["task", "config", "seed"], ["temperature", "ece_before", "ece_after"]),
+    "robustness.csv": (["check", "task"], ["value", "ci95_low", "ci95_high"]),
+    "affected_only_C.csv": (["variant", "condition"], ["macro_f1_mean", "macro_f1_std"]),
     "sensitivity.csv": (["task", "setting"], ["val_macro_f1_mean", "val_macro_f1_std"]),
     "shortcut_mora.csv": (["model", "seed"], ["p_not_inf_original", "p_not_inf_removed",
                                               "flip_rate_token"]),

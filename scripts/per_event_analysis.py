@@ -133,7 +133,7 @@ def analyse_task(task_key: str, resamples: int) -> tuple[pd.DataFrame, pd.DataFr
 def plot(scores: pd.DataFrame, path: Path) -> None:
     # One event order for both panels (largest Part A test set at the top), so rows line up.
     events = scores[(scores["task"] == "A") & (scores["event"] != "all")].sort_values("n_test")["event"].tolist()
-    fig, axes = plt.subplots(1, 2, figsize=(9.5, 3.6), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(5.8, 2.6), sharey=True)
     for ax, task_key in zip(axes, ("A", "B")):
         t = scores[(scores["task"] == task_key) & (scores["event"] != "all")]
         t = t.set_index("event").loc[events].reset_index()
@@ -144,23 +144,24 @@ def plot(scores: pd.DataFrame, path: Path) -> None:
         for (modality, config), offset in zip(MODALITIES.items(), (-0.12, 0.0, 0.12)):
             colour, marker = STYLE[modality]
             ax.errorbar(t[f"{config}_mean"], ypos + offset, xerr=t[f"{config}_std"], fmt=marker,
-                        color=colour, markersize=6, markeredgecolor="white", markeredgewidth=0.8,
+                        color=colour, markersize=4.5, markeredgecolor="white", markeredgewidth=0.6,
                         elinewidth=1, capsize=0, label=modality, zorder=3)
         overall = scores[(scores["task"] == task_key) & (scores["event"] == "all")].iloc[0]
         ax.axvline(overall[f"{MODALITIES['fusion']}_mean"], color=STYLE["fusion"][0],
                    linestyle=":", linewidth=1, zorder=0)
-        ax.set_yticks(ypos, [EVENT_NAMES[e] for e in t["event"]])
+        ax.set_yticks(ypos, [EVENT_NAMES[e] for e in t["event"]], fontsize=7)
         for y_, n in zip(ypos, t["n_test"]):
             ax.annotate(f"n={n}", (1.0, y_), xycoords=("axes fraction", "data"), xytext=(3, 0),
-                        textcoords="offset points", va="center", fontsize=7, color="#6b6b6b")
-        ax.set_title(f"Part {task_key}", fontsize=10)
-        ax.set_xlabel("test macro-F1 (mean over 3 seeds)")
+                        textcoords="offset points", va="center", fontsize=6.5, color="#6b6b6b")
+        ax.set_title(f"Part {task_key}", fontsize=8)
+        ax.set_xlabel("test macro-F1", fontsize=7.5)
+        ax.tick_params(axis="x", labelsize=7)
         ax.grid(axis="x", color="#e6e6e6", linewidth=0.8)
         ax.set_axisbelow(True)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
     handles, names = axes[0].get_legend_handles_labels()
-    fig.legend(handles, names, loc="upper center", ncol=3, fontsize=8, frameon=False,
+    fig.legend(handles, names, loc="upper center", ncol=3, fontsize=7.5, frameon=False,
                bbox_to_anchor=(0.5, 1.04), handletextpad=0.3, columnspacing=1.5)
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)

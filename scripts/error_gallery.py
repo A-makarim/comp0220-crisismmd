@@ -30,6 +30,10 @@ def short(label: str) -> str:
     return label.replace("_or_donation_effort", "/donation").replace("_and_utility", "").replace("_", " ")
 
 
+def wrap(label: str) -> str:
+    return "\n".join(textwrap.wrap(label, 20))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", default="fusion_cnn_weighted")
@@ -43,18 +47,15 @@ def main() -> None:
     if missing:
         raise SystemExit(f"not in the error pool of {args.config}: {missing}")
 
-    fig, axes = plt.subplots(1, len(args.image_ids), figsize=(3.2 * len(args.image_ids), 4.2))
+    fig, axes = plt.subplots(1, len(args.image_ids), figsize=(1.5 * len(args.image_ids), 2.1))
     for k, (ax, image_id) in enumerate(zip(axes, args.image_ids), 1):
         row = errors.loc[image_id]
         with Image.open(RAW_DIR / row["image"]) as img:
             ax.imshow(ImageOps.pad(img.convert("RGB"), (320, 320), color=(255, 255, 255)))
         ax.set_xticks([])
         ax.set_yticks([])
-        ax.set_title(f"({k}) true: {short(row['label'])}\npredicted: {short(row['pred'])} "
-                     f"(p={float(row['confidence']):.2f})", fontsize=7.5)
-        text = row["tweet_text"].replace("&amp;", "&")
-        ax.text(0.5, -0.03, "\n".join(textwrap.wrap(text, 40)[:4]), transform=ax.transAxes,
-                ha="center", va="top", fontsize=6.8)
+        ax.set_title(f"({k}) {wrap(short(row['label']))}\n-> {wrap(short(row['pred']))}\n"
+                     f"(p={float(row['confidence']):.2f})", fontsize=6.5)
     fig.tight_layout()
     out = FIGURES_DIR / args.output
     fig.savefig(out, dpi=200, bbox_inches="tight")
