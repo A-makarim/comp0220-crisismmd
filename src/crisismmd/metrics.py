@@ -33,7 +33,7 @@ def classification_report(y_true, y_pred, classes: tuple[str, ...]) -> dict:
     labels = list(range(len(classes)))
     y_true = np.asarray(y_true)
     y_pred = np.asarray(y_pred)
-    p, r, f, s = precision_recall_fscore_support(y_true, y_pred, labels=labels, zero_division=0)
+    p, r, f, s = precision_recall_fscore_support(y_true, y_pred, labels=labels, average=None, zero_division=0)
     return {
         "accuracy": float(accuracy_score(y_true, y_pred)),
         "macro_f1": float(f1_score(y_true, y_pred, labels=labels, average="macro", zero_division=0)),
