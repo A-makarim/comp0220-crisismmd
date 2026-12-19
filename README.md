@@ -47,14 +47,16 @@ Models were selected on validation macro-F1; the test split was only used for fi
 ### Significance
 
 Paired bootstrap over test examples (seed-averaged macro-F1 difference, 95% CI) and an
-exact McNemar test per seed (`python scripts/significance.py`, full table in
-`results/tables/significance.md`):
+exact McNemar test per seed (`python scripts/significance.py`, tables in
+`results/tables/significance.md` and `per_event_gaps.csv`):
 
 * fusion beats text and image alone in both tasks (all intervals above zero);
 * TextCNN vs BiLSTM is not significant, either alone or inside the fusion model;
 * class weighting in Part B raises macro-F1 by 0.052 (CI +0.004 to +0.093), but almost all
   of it comes from `affected_individuals` (nine test examples): the other four classes change
-  by 0.001, and the gain does not survive Holm's correction for the eight comparisons.
+  by 0.001, and the gain does not survive Holm's correction for the eight comparisons. The predictions still
+  move: 18 more of 126 rescue tweets are found and 39 fewer of 504 not-humanitarian ones
+  (`weighting_shift_B.csv`).
 
 ### Part C1: missing modalities (task A splits)
 
@@ -71,7 +73,8 @@ On the examples that actually lost a modality (`results/tables/affected_only_C.c
 * dropout with indicators against the baseline, the stated hypothesis: +1.1 points, 95% CI
   -0.2 to +2.5, not significant;
 * dropout without indicators against the control: +1.5 points, CI +0.4 to +2.6 (the control was
-  added after seeing the first results);
+  added after seeing the first results). The two gains do not differ significantly (+0.4 points,
+  CI -0.7 to +1.5), so this does not show that indicators cancel the benefit;
 * using the single-modality model of the remaining input scores the same as the best dropout
   model (0.800).
 
@@ -86,7 +89,7 @@ On the examples that actually lost a modality (`results/tables/affected_only_C.c
   *mora* come from the Sri Lanka floods (Cyclone Mora) and 87% are not informative.
   Appending the word to correctly classified informative tweets from other events flips
   18% of them for the TextCNN and the CNN fusion model, against 0.2% for 20
-  neutral control words and 1-2% for seven other words typical of not-informative tweets.
+  neutral control words and 1-2% for seven other, rarer words typical of not-informative tweets.
 * Calibration (`results/tables/calibration_summary.md`): text models are
   overconfident, image models slightly underconfident; fusion has the lowest error in Part A;
   temperature scaling fitted on validation cuts the test ECE of every model by 31 to 57%.
@@ -103,7 +106,7 @@ On the examples that actually lost a modality (`results/tables/affected_only_C.c
 
 79 logged runs used 19.74 Wh measured with CodeCarbon (4.29 gCO2e, range 2.4-5.9 g), plus an
 estimated upper bound of 7.6 Wh of start-up overhead outside the measured windows.
-Development was the largest stage (49%), mostly the sensitivity check; final training was 24%.
+Development was the largest stage (39%), mostly the sensitivity check; final training was 24%.
 Repeating the whole pipeline once to verify it used another 11.59 Wh.
 
 Figures: [`results/figures/`](results/figures/); tables: [`results/tables/`](results/tables/).
@@ -115,8 +118,10 @@ Figures: [`results/figures/`](results/figures/); tables: [`results/tables/`](res
   the Hugging Face release [`QCRI/CrisisMMD`](https://huggingface.co/datasets/QCRI/CrisisMMD)
   at revision `10a5626`; the official agreed-label split files come from the mirror
   [`surajjunni/crisisMMD`](https://github.com/surajjunni/crisisMMD) at commit `6c7adaf`,
-  checked by SHA-256 (`scripts/download_data.py`). The data are not redistributed here;
-  the scripts download them.
+  checked by SHA-256 (`scripts/download_data.py`). The raw image archive and split files are
+  not redistributed here; the scripts download them. The repository does contain short excerpts
+  (tweet texts in the error tables, example images in figures) and the extracted image features,
+  which stay under the same licence.
 * ResNet18 ImageNet weights (`IMAGENET1K_V1`) and preprocessing from
   [torchvision](https://github.com/pytorch/vision) (BSD-3-Clause), used frozen.
 * CodeCarbon ([mlco2/codecarbon](https://github.com/mlco2/codecarbon), MIT) for energy
@@ -236,7 +241,8 @@ src/crisismmd/   data, text, features, models, train, metrics, runlog
 scripts/         download, feature extraction, experiments, analysis
 results/         run log, tables, figures, predictions
 tests/           unit tests (pytest)
-data/, cache/    dataset and cached features (git-ignored, see data/README.md)
+cache/           ResNet18 image features used by every experiment
+data/            dataset (git-ignored, see data/README.md)
 ```
 
 ## Data provenance
