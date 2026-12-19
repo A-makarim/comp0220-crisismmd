@@ -1,0 +1,15 @@
+check,task,value,ci95_low,ci95_high
+"weighting gain, all classes",B,0.0521,0.0037,0.0925
+weighting gain without affected_individuals,B,0.0012,-0.0151,0.0182
+"averaged probabilities, macro-F1",A,0.857,,
+fusion - averaged probabilities,A,0.0085,-0.0009,0.0181
+"better modality per event, macro-F1",A,0.8311,,
+fusion - better modality per event,A,0.0345,0.0196,0.0494
+"averaged probabilities, macro-F1",B,0.6354,,
+fusion - averaged probabilities,B,0.0466,0.0206,0.0741
+"better modality per event, macro-F1",B,0.596,,
+fusion - better modality per event,B,0.0861,0.049,0.1165
+test images with a training image above cosine 0.99,A,72.0,,
+fusion macro-F1 without them,A,0.8628,,
+test images with a training image above cosine 0.99,B,22.0,,
+fusion macro-F1 without them,B,0.6806,,
