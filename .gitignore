@@ -3,6 +3,7 @@ data/*
 !data/README.md
 cache/*
 !cache/.gitkeep
+!cache/resnet18_imagenet1k_v1.pt
 /checkpoints/
 *.tar.gz
 *.zip
