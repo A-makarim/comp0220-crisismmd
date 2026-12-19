@@ -88,6 +88,24 @@ def control_words(train: pd.DataFrame, vocab: Vocabulary) -> list[str]:
     return candidates[:N_CONTROL_WORDS]
 
 
+def cue_words(train: pd.DataFrame, vocab: Vocabulary) -> list[str]:
+    """Words that lean towards not-informative like TOKEN does, but do not come from its event.
+
+    They occur in at least 50 training tweets, at least 70% of them not informative and at
+    most half of them from SOURCE_EVENT.
+    """
+    doc_freq, not_inf, source = Counter(), Counter(), Counter()
+    for text, y, event in zip(train["tweet_text"], train["y"], train["event_name"]):
+        for tok in set(tokenize(text)):
+            doc_freq[tok] += 1
+            not_inf[tok] += int(y == NOT_INF)
+            source[tok] += int(event == SOURCE_EVENT)
+    found = [w for w, n in doc_freq.items()
+             if w in vocab.stoi and w != TOKEN and not w.startswith("<") and len(w) > 2
+             and n >= 50 and not_inf[w] / n >= 0.7 and source[w] / n <= 0.5]
+    return sorted(found, key=lambda w: (-not_inf[w] / doc_freq[w], w))
+
+
 class Scorer:
     """Runs one checkpoint on edited versions of a set of test examples."""
 
@@ -106,7 +124,7 @@ class Scorer:
         return probs
 
 
-def run_tests(test: pd.DataFrame, controls: list[str], features: dict, device: torch.device) -> pd.DataFrame:
+def run_tests(test: pd.DataFrame, controls: list[str], cues: list[str], features: dict, device: torch.device) -> pd.DataFrame:
     tokens = [tokenize(t) for t in test["tweet_text"]]
     has_token = np.array([TOKEN in t for t in tokens])
     n_token = np.array([t.count(TOKEN) for t in tokens])
@@ -143,11 +161,11 @@ def run_tests(test: pd.DataFrame, controls: list[str], features: dict, device: t
             idx = np.flatnonzero(base)
             pool = test.iloc[idx]
             p_ins = scorer.probs(pool, [append_token(test["tweet_text"].iat[i], TOKEN) for i in idx])
-            ctrl_flips = [
-                (scorer.probs(pool, [append_token(test["tweet_text"].iat[i], w) for i in idx]).argmax(1)
-                 == NOT_INF).mean()
-                for w in controls
-            ]
+            ctrl_flips, cue_flips = (
+                [(scorer.probs(pool, [append_token(test["tweet_text"].iat[i], w) for i in idx]).argmax(1)
+                  == NOT_INF).mean() for w in words]
+                for words in (controls, cues)
+            )
 
             rows.append({
                 "model": model, "seed": seed, "checkpoint": ckpt.stem, "reproduced": round(agreement, 4),
@@ -164,6 +182,8 @@ def run_tests(test: pd.DataFrame, controls: list[str], features: dict, device: t
                 "flip_rate_token": float((p_ins.argmax(1) == NOT_INF).mean()),
                 "flip_rate_control_mean": float(np.mean(ctrl_flips)),
                 "flip_rate_control_max": float(np.max(ctrl_flips)),
+                "flip_rate_cue_mean": float(np.mean(cue_flips)),
+                "flip_rate_cue_max": float(np.max(cue_flips)),
             })
             r = rows[-1]
             print(f"{model:14s} s{seed}: P(not inf) {r['p_not_inf_original']:.3f} -> removed "
@@ -185,13 +205,14 @@ def plot(results: pd.DataFrame, path: Path) -> None:
     means = results.groupby("model", sort=False).mean(numeric_only=True).loc[list(MODELS)]
     stds = results.groupby("model", sort=False).std(numeric_only=True).loc[list(MODELS)]
     x = np.arange(len(MODELS))
-    fig, axes = plt.subplots(1, 2, figsize=(9.5, 3.3))
+    fig, axes = plt.subplots(1, 2, figsize=(5.8, 2.6))
     panels = [
         (axes[0], [("p_not_inf_original", "original", "#9c9c9c"),
                    ("p_not_inf_control_removed", "random tokens removed", "#257de0"),
                    ("p_not_inf_removed", f"'{TOKEN}' removed", "#f47230")],
          f"Tweets containing '{TOKEN}' (n={results['n_with_token'].iat[0]})", "mean P(not informative)"),
         (axes[1], [("flip_rate_control_mean", "control word appended", "#257de0"),
+                   ("flip_rate_cue_mean", "other cue word appended", "#8e7cc3"),
                    ("flip_rate_token", f"'{TOKEN}' appended", "#f47230")],
          f"Informative tweets from other events (n≈{int(results['n_insert_pool'].mean())})",
          "flipped to not informative"),
@@ -202,16 +223,16 @@ def plot(results: pd.DataFrame, path: Path) -> None:
             pos = x - 0.4 + width * (k + 0.5)
             ax.bar(pos, means[col], width * 0.92, yerr=stds[col], color=colour, label=label,
                    error_kw={"elinewidth": 1, "ecolor": "#4d4d4d"})
-        ax.set_xticks(x, [names[m] for m in MODELS], fontsize=8)
-        ax.set_title(title, fontsize=9)
-        ax.set_ylabel(ylabel, fontsize=8)
+        ax.set_xticks(x, [names[m] for m in MODELS], fontsize=7)
+        ax.tick_params(axis="y", labelsize=7)
+        ax.set_title(title, fontsize=7.5)
+        ax.set_ylabel(ylabel, fontsize=7)
         ax.set_ylim(0, ymax)
         ax.grid(axis="y", color="#e6e6e6", linewidth=0.8)
         ax.set_axisbelow(True)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
-        ax.legend(fontsize=7, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2),
-                  ncol=len(series), handlelength=1.2)
+        ax.legend(fontsize=6.5, frameon=False, loc="upper left", bbox_to_anchor=(0, -0.24), handlelength=1.2)
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=200, bbox_inches="tight")
@@ -235,15 +256,17 @@ def main() -> None:
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         vocab = Vocabulary(torch.load(final_checkpoint("text_cnn", 0)[0], weights_only=True)["vocab"])
         controls = control_words(train, vocab)
+        cues = cue_words(train, vocab)
         print(f"control words ({len(controls)}): {', '.join(controls)}")
-        results = run_tests(test, controls, load_feature_cache(), device)
-        run.update(notes=f"control words: {' '.join(controls)}")
+        print(f"cue words ({len(cues)}): {', '.join(cues)}")
+        results = run_tests(test, controls, cues, load_feature_cache(), device)
+        run.update(notes=f"control words: {' '.join(controls)}; cue words: {' '.join(cues)}")
 
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
     results.round(4).to_csv(TABLES_DIR / "shortcut_mora.csv", index=False)
     summary = summarise(results)
     (TABLES_DIR / "shortcut_summary.md").write_text(
-        f"Control words: {', '.join(controls)}\n\n" + summary.to_markdown(index=False) + "\n", encoding="utf-8")
+        f"Control words: {', '.join(controls)}\n\nCue words: {', '.join(cues)}\n\n" + summary.to_markdown(index=False) + "\n", encoding="utf-8")
     plot(results, FIGURES_DIR / "shortcut_mora.png")
     print(summary.T.to_string())
 
