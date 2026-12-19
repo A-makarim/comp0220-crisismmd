@@ -786,7 +786,7 @@ evaluation script reproduces its logged test macro-F1 exactly (0.8653 for Part A
 for Part B). The cached image features are included too, so
 the checkpoints can be evaluated without downloading the images. One script,
 \texttt{reproduce.sh}, either rebuilds the result tables from the saved run log and predictions
-(about 1.5 minutes on a CPU), retrains the final models from the cached features, or repeats the
+(about 4 minutes on a CPU), retrains the final models from the cached features, or repeats the
 whole pipeline from the download. Each mode writes to a separate directory and compares the new
 tables with the committed ones; the first reproduces all the tables it covers exactly. We ran the
 full mode once, before adding the Part C control (43 runs in 19 minutes): because every seed fixes Python, NumPy, PyTorch and cuDNN, the retrained models
