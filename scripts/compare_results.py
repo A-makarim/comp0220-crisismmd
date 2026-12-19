@@ -32,6 +32,7 @@ TABLES = {
                                     "test_image_25_mean", "test_image_50_mean", "test_mean_mean"]),
     "per_class_B.csv": (["config", "class"], ["precision_mean", "recall_mean", "f1_mean"]),
     "affected_individuals_B.csv": (["config"], ["seed_0", "seed_1", "seed_2"]),
+    "weighting_shift_B.csv": (["class", "seed"], ["correct_plain", "correct_weighted", "mcnemar_p"]),
     "significance.csv": (["task", "system_a", "system_b"], ["macro_f1_diff", "ci95_low", "ci95_high"]),
     "significance_C.csv": (["comparison", "condition"], ["macro_f1_diff", "ci95_low", "ci95_high"]),
     "per_event.csv": (["task", "event"], ["event_prior", "text_cnn_mean", "image_mlp_mean",

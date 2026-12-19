@@ -5,6 +5,9 @@ Outputs:
                                       and test-set correct counts for every configuration
 * results/tables/affected_individuals_B.csv
                                       correct predictions out of the 9 test examples, per seed
+* results/tables/weighting_shift_B.csv
+                                      correct test predictions per class and seed, plain against
+                                      class-weighted loss, with an exact McNemar test
 * results/figures/per_class_f1_B.png  per-class F1 for all configurations (with class support)
 * results/tables/errors_B.csv         misclassified test examples of the median fusion runs,
                                       used for the error analysis in the report
@@ -28,6 +31,7 @@ import pandas as pd  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from crisismmd.data import get_task, load_split  # noqa: E402
+from crisismmd.metrics import mcnemar_exact  # noqa: E402
 from crisismmd.paths import FIGURES_DIR, PREDICTIONS_DIR, RESULTS_DIR, TABLES_DIR  # noqa: E402
 
 TASK = get_task("B")
@@ -76,6 +80,28 @@ def per_class_table(runs: pd.DataFrame) -> pd.DataFrame:
     print("affected_individuals: correct test predictions out of", rare["support"].iloc[0])
     print(rare.drop(columns="support").to_string())
     return agg
+
+
+def weighting_shift(runs: pd.DataFrame) -> None:
+    """How many test examples of each class the weighted loss gains or loses, per seed."""
+    ids = runs.set_index(["config", "seed"])["experiment_id"]
+    rows = []
+    for seed in sorted(runs.loc[runs["config"] == "fusion_cnn", "seed"].unique()):
+        plain, weighted = (pd.read_csv(PREDICTIONS_DIR / f"{ids[config, seed]}_test.csv", dtype={"image_id": str})
+                           for config in ("fusion_cnn", "fusion_cnn_weighted"))
+        if not plain["image_id"].equals(weighted["image_id"]):
+            raise ValueError("the runs have different test examples")
+        for cls in TASK.classes:
+            members = plain["label"] == cls
+            a = plain.loc[members, "pred"]
+            b = weighted.loc[members, "pred"]
+            rows.append({"class": cls, "seed": seed, "support": int(members.sum()), "correct_plain": int((a == cls).sum()),
+                         "correct_weighted": int((b == cls).sum()), "change": int((b == cls).sum() - (a == cls).sum()),
+                         "mcnemar_p": mcnemar_exact(plain.loc[members, "label"], a, b)["p_value"]})
+    shift = pd.DataFrame(rows)
+    shift.to_csv(TABLES_DIR / "weighting_shift_B.csv", index=False, float_format="%.4g")
+    print("\nchange in correct predictions with class weights (one column per seed):")
+    print(shift.pivot(index="class", columns="seed", values="change").to_string())
 
 
 def plot_per_class(agg: pd.DataFrame) -> None:
@@ -156,6 +182,7 @@ def main() -> None:
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     runs = final_runs()
     agg = per_class_table(runs)
+    weighting_shift(runs)
     plot_per_class(agg)
     plot_confusion_pair(TASK.classes)
     error_pool(runs)

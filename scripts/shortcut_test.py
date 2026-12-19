@@ -1,7 +1,7 @@
 """Counterfactual test of the *mora* shortcut in Part A (inference only, logged as one run).
 
-All 458 training tweets containing the token *mora* come from the Sri Lanka floods (Cyclone
-Mora) and 88% of them are not informative. If the text models use the token as a shortcut,
+All 447 training tweets containing the token *mora* come from the Sri Lanka floods (Cyclone
+Mora) and 87% of them are not informative. If the text models use the token as a shortcut,
 then on the saved final checkpoints (3 seeds per model):
 
 * **removal**: deleting *mora* from the test tweets that contain it should lower
