@@ -82,7 +82,7 @@ higher (1.1 on average), but the average gain is not significant (95% CI -0.2 to
   control words.
 * Calibration (`results/tables/calibration_summary.md`): text models are
   overconfident, image models slightly underconfident and fusion is the best calibrated;
-  temperature scaling fitted on validation halves the test ECE of every model.
+  temperature scaling fitted on validation cuts the test ECE of every model by 31 to 57%.
 * Sensitivity (`results/tables/sensitivity.csv`, validation only): changing the layer sizes,
   learning rate, dropout or vocabulary cut-off one at a time never improves the Part A
   fusion model by more than 0.005. In Part B, class weights (0.709) and a weighted

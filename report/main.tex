@@ -513,7 +513,7 @@ differently in both tasks: the text models are overconfident (fitted temperature
 Part A and 1.9 in Part B; in Part B they report 0.86 mean confidence at 0.73 accuracy),
 whereas the image models, trained on frozen features, are slightly underconfident
 (temperature 0.87). Fusion is the best calibrated model before any correction, and a single
-temperature halves the ECE of every model without changing any prediction. Class weighting
+temperature cuts the ECE of every model by 31 to 57\% without changing any prediction. Class weighting
 does not harm top-label calibration, but, as expected from the weighted loss, it raises the
 mean predicted probability of \emph{affected individuals} from 0.91\% to 1.40\% against a
 test frequency of 0.94\%.
