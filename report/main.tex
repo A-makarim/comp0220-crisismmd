@@ -38,8 +38,8 @@ on Part A, and from 0.598 to 0.682 on Part B, consistently over three seeds. On 
 imbalanced Part B, an inverse-frequency class-weighted loss raises macro-F1 further to
 0.734; almost all of this gain comes from the rarest class, of which it finds four of nine
 test examples. As a research extension we test whether modality dropout makes fusion robust
-to missing inputs. It helps by 1.5 points on affected examples when both models have no
-availability indicators, but not significantly with them, and switching to a single-modality
+to missing inputs. On affected examples it gains 1.1 points with availability
+indicators, which is not significant, and 1.5 points without them, which is; switching to a single-modality
 model works equally well. Further analyses show that the better single modality depends on the
 disaster event and that the text models exploit an event-specific keyword. The 79 logged runs
 consumed 19.7\,Wh, plus 11.6\,Wh for one complete re-run to verify reproducibility; caching
@@ -265,7 +265,7 @@ model, and neither is the gap between text and image alone. After Holm's correct
 eight comparisons in the table, the gains of fusion over the single-modality models stay significant; the two
 Part B results for class weights and for image against text do not. This does not show that the
 two encoders are equally accurate, only that the test set cannot separate them; since the
-TextCNN is also cheaper and more stable across seeds, it is the more practical choice.
+TextCNN is also cheaper, it is the more practical choice.
 
 \begin{table}[htbp]
 \caption{Paired significance tests on the test set. $\Delta$: seed-averaged macro-F1 of
@@ -352,7 +352,8 @@ other six events that a model classifies correctly flips 18\% of them to \emph{n
 informative} for the TextCNN and for the TextCNN fusion model (11--28\% across seeds),
 against 0.2\% for twenty neutral control words of similar training frequency. Seven other
 words that mostly occur in not-informative tweets (such as \emph{happy}, \emph{love} and
-\emph{money}) flip only 1--2\% for the same two models, so \emph{mora} is far stronger than an ordinary cue. The BiLSTM
+\emph{money}) flip only 1--2\% for the same two models, although they are also rarer (51--91 training tweets
+against 447), which may explain part of the gap. The BiLSTM
 models are less affected (12\% text, 7\% fusion). The
 image branch therefore does not protect the CNN fusion model from the cue. Deleting the
 word from the 71 test tweets that contain it lowers the mean probability of \emph{not
@@ -445,14 +446,17 @@ on every seed and raises macro-F1 from 0.682 to 0.734. Fig.~\ref{fig:confB} show
 predictions move: F1 rises for \emph{affected\_individuals} (0.15 $\to$ 0.41) and
 \emph{rescue/volunteering/donation} (0.72 $\to$ 0.75) and drops slightly for
 \emph{not\_humanitarian} (0.872 $\to$ 0.858) and \emph{infrastructure damage} (0.829 $\to$
-0.818). Accuracy falls by 0.8 points, partly because seven \emph{not\_humanitarian} examples are
-now predicted as \emph{affected\_individuals}, whose precision is only 0.38.
+0.818). Accuracy falls by 0.8 points, mainly because fewer \emph{not\_humanitarian} tweets are
+recognised. The precision of \emph{affected\_individuals} is only 0.38.
 
 This gain needs care. The bootstrap interval is +0.004 to +0.093, but without
 \emph{affected\_individuals} the mean F1 of the other four classes changes by only 0.001 (95\% CI
 [$-0.015$, $+0.018$]), and McNemar finds no difference in per-example correctness ($p=0.91$).
-Class weighting therefore does one thing: it makes the model predict a class it otherwise
-mostly ignores, which rests on nine test examples. The test scores of the weighted runs also
+The predictions do change, however. Averaged over seeds, the weighted model finds 18 more of the
+126 rescue tweets (recall 0.67 $\to$ 0.82) but 39 fewer of the 504 \emph{not\_humanitarian} ones
+(0.90 $\to$ 0.83), and both shifts are significant on every seed (exact McNemar within the class,
+$p<0.02$). Weighting thus raises recall on the rescue class at the cost of false alarms; in F1 the two
+cancel, so the net macro-F1 gain rests on nine test examples. The test scores of the weighted runs also
 vary less between seeds (0.007 against 0.051), but on validation it is the other way round (0.036
 against 0.017), so we do not claim that weighting is more stable. Whether the trade is worth it
 depends on the use: for responders, missing a report of people in need is usually costlier than a
@@ -514,9 +518,7 @@ differently in both tasks: the text models are overconfident (fitted temperature
 Part A and 1.9 in Part B; in Part B they report 0.86 mean confidence at 0.73 accuracy),
 whereas the image models, trained on frozen features, are slightly underconfident
 (temperature 0.87). In Part A fusion has the lowest error
-before any correction; in Part B it is about level with the image model. A single temperature cuts the ECE of every model by 31 to 57\% without changing any prediction. As expected from the weighted loss, class weighting raises the
-mean predicted probability of \emph{affected individuals} from 0.91\% to 1.40\% against a
-test frequency of 0.94\%.
+before any correction; in Part B it is about level with the image model. A single temperature cuts the ECE of every model by 31 to 57\% without changing any prediction.
 
 \begin{table}[htbp]
 \caption{Test ECE (mean over three seeds) before and after temperature scaling; $T$ is the
@@ -570,7 +572,8 @@ and 0.831. The differences are small and come from one seed; we use 0.15.
 
 \begin{table}[htbp]
 \caption{Part C1 test macro-F1 (mean of three seeds). Top: all examples in each
-condition. Bottom: only the examples that lost a modality.}
+condition. Bottom: only the examples that lost a modality. The average has its standard deviation
+over seeds.}
 \label{tab:partC}
 \small
 \setlength{\tabcolsep}{3.2pt}
@@ -580,17 +583,17 @@ condition. Bottom: only the examples that lost a modality.}
 \cmidrule(lr){3-4}\cmidrule(lr){5-6}
 Variant & Complete & 25\% & 50\% & 25\% & 50\% & Average\\
 \midrule
-Baseline (indicators) & 0.863 & 0.845 & 0.825 & 0.842 & 0.822 & 0.839\\
-Control (no indicators) & 0.862 & 0.844 & 0.823 & 0.841 & 0.825 & 0.839\\
-Dropout + indicators & 0.862 & 0.851 & 0.824 & 0.845 & 0.830 & 0.842\\
-Dropout, no indicators & 0.864 & 0.854 & 0.824 & 0.848 & 0.834 & 0.845\\
+Baseline (indicators) & 0.863 & 0.845 & 0.825 & 0.842 & 0.822 & \pmstd{0.839}{0.004}\\
+Control (no indicators) & 0.862 & 0.844 & 0.823 & 0.841 & 0.825 & \pmstd{0.839}{0.005}\\
+Dropout + indicators & 0.862 & 0.851 & 0.824 & 0.845 & 0.830 & \pmstd{0.842}{0.002}\\
+Dropout, no indicators & 0.864 & 0.854 & 0.824 & 0.848 & 0.834 & \pmstd{0.845}{0.007}\\
 \midrule
 \multicolumn{7}{l}{\emph{Affected examples only}}\\
-Baseline (indicators) & -- & 0.786 & 0.787 & 0.765 & 0.790 & 0.782\\
-Control (no indicators) & -- & 0.795 & 0.789 & 0.764 & 0.790 & 0.785\\
-Dropout + indicators & -- & 0.809 & 0.791 & 0.773 & 0.800 & 0.793\\
-Dropout, no indicators & -- & 0.816 & 0.789 & 0.781 & 0.814 & 0.800\\
-Single model of the remaining input & -- & 0.807 & 0.789 & 0.788 & 0.817 & 0.800\\
+Baseline (indicators) & -- & 0.786 & 0.787 & 0.765 & 0.790 & \pmstd{0.782}{0.004}\\
+Control (no indicators) & -- & 0.795 & 0.789 & 0.764 & 0.790 & \pmstd{0.785}{0.008}\\
+Dropout + indicators & -- & 0.809 & 0.791 & 0.773 & 0.800 & \pmstd{0.793}{0.001}\\
+Dropout, no indicators & -- & 0.816 & 0.789 & 0.781 & 0.814 & \pmstd{0.800}{0.002}\\
+Single model of the remaining input & -- & 0.807 & 0.789 & 0.788 & 0.817 & \pmstd{0.800}{0.004}\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -611,8 +614,10 @@ deviation over three seeds).}
 \label{fig:partC}
 \end{figure}
 
-\paragraph{Ablation.} Without indicators the effect of modality dropout is clearer: $+1.5$ points
-over the control ($+0.4$ to $+2.6$). The indicators themselves do not help, either with dropout
+\paragraph{Ablation.} Without indicators modality dropout gains $+1.5$ points
+over the control ($+0.4$ to $+2.6$). This does not mean that indicators cancel the benefit: the two
+gains differ by only 0.4 points [$-0.7$, $+1.5$]. The intervals in this section are not corrected for
+multiple comparisons. The indicators themselves do not help, either with dropout
 ($-0.7$ [$-1.4$, $+0.1$]) or without it ($-0.3$ [$-1.0$, $+0.5$]). A likely reason is that a
 zeroed representation already tells the head that the modality is absent. A simpler
 solution is not worse, though: using the Part A image model when the text is missing and the text
@@ -620,7 +625,7 @@ model when the image is missing also averages 0.800, the same as the best dropou
 0.0 [$-0.9$, $+0.9$]).
 
 \paragraph{Conclusion.} The hypothesis as we stated it is not confirmed, because dropout with
-indicators does not significantly beat the baseline. Modality dropout on its own does help, at no
+indicators does not significantly beat the baseline. Modality dropout without indicators does help, at no
 cost on complete inputs, but this comparison was added afterwards and should be repeated on new
 data. Its practical value is that one model handles every case; in accuracy it only matches
 switching between two single-modality models.
@@ -658,9 +663,10 @@ completed 550 training epochs in 1{,}269\,s of measured runtime.
 \toprule
 Stage & Runs & Runtime & Energy & Emissions & Share\\
 \midrule
-Development & 35 & 645\,s & 9.74\,Wh & 2.12\,g & 49\%\\
+Development & 33 & 486\,s & 7.62\,Wh & 1.66\,g & 39\%\\
 Final training & 29 & 299\,s & 4.84\,Wh & 1.05\,g & 24\%\\
 Part C extension & 12 & 240\,s & 3.81\,Wh & 0.83\,g & 19\%\\
+Evaluation (shortcut tests) & 2 & 159\,s & 2.12\,Wh & 0.46\,g & 11\%\\
 Artefact production & 1 & 77\,s & 1.26\,Wh & 0.27\,g & 6\%\\
 Failed & 2 & 7\,s & 0.09\,Wh & 0.02\,g & $<$1\%\\
 \midrule
@@ -674,17 +680,20 @@ Measured, with re-run & 122 & 2{,}027\,s & 31.33\,Wh & 6.81\,g & \\
 
 \paragraph{Energy and emissions.} Table~\ref{tab:envstage} and Fig.~\ref{fig:envstage}
 break down the 19.74\,Wh measured for the study, or 4.29\,gCO$_2$e (range 2.45--5.92\,g). Repeating the whole
-pipeline once to verify reproducibility cost a further 11.59\,Wh. Evaluation takes
-under a second and is included in each run.
-Development is the largest contributor (49\%), mostly the sensitivity check
-(6.0\,Wh), followed by final training of Parts A and B (24\%), Part C (19\%; its three tuning runs
-count as development) and the one-off feature cache (6\%). The wasted-compute ratio, the
+pipeline once to verify reproducibility cost a further 11.59\,Wh. Scoring the test set takes
+under a second within each run; the evaluation row is the two shortcut tests.
+Development is the largest contributor (39\%), mostly the sensitivity check
+(6.0\,Wh), followed by final training of Parts A and B (24\%) and Part C (19\%; its three tuning runs
+count as development). The wasted-compute ratio, the
 energy of failed runs over all training energy, is 0.5\%. Start-up overhead adds at most 7.6\,Wh, an upper
 bound because it assumes the mean measured power although the GPU is idle.
+Measurements also vary between sessions: extracting the same features took 1.26\,Wh at first and
+2.97\,Wh in the re-run, so small differences between models mean little.
 
 \begin{table}[htbp]
 \caption{Performance and cost by model (three seeds each; Part C uses the mean over its five
-conditions). Dominated: another model in the same part scores higher with less energy.}
+conditions). Dominated: another model in the same part scores higher with less energy. Part C is
+not ranked: its control ran in a later session and used twice the energy per epoch.}
 \label{tab:envmodel}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -703,10 +712,10 @@ B & Image & 0.598 & 0.21\,Wh & 0.05\,g & 2{,}835 & cheapest\\
 B & Fusion, CE & 0.682 & 0.51\,Wh & 0.11\,g & 1{,}325 & \\
 B & Fusion, weighted & 0.734 & 0.68\,Wh & 0.15\,g & 1{,}075 & best score\\
 \midrule
-C & Baseline & 0.839 & 0.80\,Wh & 0.17\,g & 1{,}052 & dominated\\
-C & Control & 0.839 & 1.34\,Wh & 0.29\,g & 625 & dominated\\
-C & Dropout + indicators & 0.842 & 0.77\,Wh & 0.17\,g & 1{,}095 & cheapest\\
-C & Dropout, no indicators & 0.845 & 0.90\,Wh & 0.20\,g & 938 & best score\\
+C & Baseline & 0.839 & 0.80\,Wh & 0.17\,g & 1{,}052 & \\
+C & Control & 0.839 & 1.34\,Wh & 0.29\,g & 625 & \\
+C & Dropout + indicators & 0.842 & 0.77\,Wh & 0.17\,g & 1{,}095 & \\
+C & Dropout, no indicators & 0.845 & 0.90\,Wh & 0.20\,g & 938 & \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -716,7 +725,7 @@ Fig.~\ref{fig:envperf} relate performance to energy for three seeds of each conf
 the most energy-efficient (3{,}415 macro-F1 per kWh on Part A), because it only trains a
 small head on cached features. On Part A, fusion is \emph{cheaper} than the text model
 (0.56 vs 0.61\,Wh for three seeds) while scoring 6.2 points higher, because it converges
-and stops earlier; its marginal carbon cost
+and stops earlier (the re-run gave the same order); its marginal carbon cost
 over the best unimodal model is therefore negative. Swapping in the BiLSTM uses 33\% more energy for a lower score, so it is environmentally dominated. On Part B, class
 weighting costs 0.17\,Wh more than plain fusion (training runs longer before stopping)
 for 5.2 macro-F1 points, about 0.007\,gCO$_2$e per
@@ -749,13 +758,13 @@ $E_\text{search} \propto N \cdot H \cdot S \cdot K$: a 100$\times$ dataset with 
 \label{tab:scaling}
 \small
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{lrrrr}
+\begin{tabular}{lrrrrrr}
 \toprule
-Scenario & Examples & Data-dep. & Fixed & Emissions\\
+Scenario & Examples & Runs & Data-dep. & Fixed & Total & Emissions\\
 \midrule
-Measured (1$\times$) & 9{,}601 & 19.7\,Wh & 7.6\,Wh & 5.9\,g (3.4--8.2)\\
-Medium (10$\times$) & 96{,}010 & 197\,Wh & 7.6\,Wh & 45\,g (25--62)\\
-Large (100$\times$) & 960{,}100 & 1{,}974\,Wh & 7.6\,Wh & 431\,g (246--595)\\
+Measured (1$\times$) & 9{,}601 & 79 & 19.7\,Wh & 7.6\,Wh & 27.3\,Wh & 5.9\,g (3.4--8.2)\\
+Medium (10$\times$) & 96{,}010 & 79 & 197\,Wh & 7.6\,Wh & 205\,Wh & 45\,g (25--62)\\
+Large (100$\times$) & 960{,}100 & 79 & 1{,}974\,Wh & 7.6\,Wh & 1{,}982\,Wh & 431\,g (246--595)\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -764,10 +773,9 @@ Large (100$\times$) & 960{,}100 & 1{,}974\,Wh & 7.6\,Wh & 431\,g (246--595)\\
 weakening the study. (1)~\emph{Caching frozen image features}: encoding the 12{,}708
 images once cost 1.26\,Wh, whereas re-encoding the training and validation images in
 every epoch would have cost about 1.1\,Wh per Part A epoch, or around 470\,Wh over the 472 epochs of
-our image-based runs, more than 20 times the energy of the study. This was the largest saving. (2)~\emph{Smoke tests on 10\% of the data before full runs} caught a
+our image-based runs, more than 20 times the energy of the study. (2)~\emph{Smoke tests on 10\% of the data before full runs} caught a
 cache-loading bug in seconds; the two failed runs cost 0.09\,Wh together. (3)~\emph{Running all
-seeds of a configuration in one process} avoided repeated start-up, which costs
-11--17\,s per process against 2--5\,s between seeds. The
+seeds of a configuration in one process} avoided repeated start-up. The
 sensitivity check could have started with one seed per setting, which would have saved part of its
 6\,Wh. We did not cut seeds or ablations to lower the footprint, since that would have weakened
 the conclusions.
@@ -776,11 +784,10 @@ the conclusions.
 \section{Reproducibility}
 \label{sec:repro}
 
-The repository contains the code (\texttt{src/crisismmd}), scripts for every step, unit
-tests, and all results: the run log with energy for each run, per-run configurations,
-learning curves and metrics, per-example predictions, summary tables and figures. The
+The repository contains the code, unit tests and all results: the run log, per-run
+configurations, learning curves, per-example predictions, tables and figures. The
 README lists the exact commands, from the checksum-verified data download to each part's
-experiment script, together with the hardware and software versions. The selected
+experiments, with the hardware and software versions. The selected
 checkpoint of each compulsory task (the median-validation seed) is included, and an
 evaluation script reproduces its logged test macro-F1 exactly (0.8653 for Part A, 0.7289
 for Part B). The cached image features are included too, so
@@ -791,8 +798,7 @@ whole pipeline from the download. Each mode writes to a separate directory and c
 tables with the committed ones; the first reproduces all the tables it covers exactly. We ran the
 full mode once, before adding the Part C control (43 runs in 19 minutes): because every seed fixes Python, NumPy, PyTorch and cuDNN, the retrained models
 produce bit-identical predictions, and the nine result tables compared, including the
-counterfactual test, match exactly. Exact package versions are pinned, and continuous integration
-runs the unit tests on every pull request.
+counterfactual test, match exactly. Package versions are pinned.
 
 % ---------------------------------------------------------------------------
 \section{Limitations and future work}
@@ -814,10 +820,11 @@ so they are indicative rather than exact.
 On CrisisMMD, late fusion of a frozen ResNet18 and a small text encoder clearly beats
 either modality alone: 6.2 macro-F1 points on the binary task and 8.4 points on the
 five-class task, consistently across seeds. The TextCNN and BiLSTM cannot be separated
-statistically, and the TextCNN is cheaper and more stable. On the imbalanced humanitarian task, class
+statistically, and the TextCNN is cheaper. On the imbalanced humanitarian task, class
 weighting makes the model find four of the nine rarest test examples instead of at most three, and
-leaves the other classes almost unchanged. Modality dropout helps a little when an input is missing,
-but only without availability indicators, and not more than switching to a single-modality model. The per-event and counterfactual analyses add two caveats:
+finds more rescue tweets, at the cost of more false alarms. Modality dropout gives a small gain when an
+input is missing, significant only in the comparison without availability indicators, and no larger than that of
+switching to a single-modality model. The per-event and counterfactual analyses add two caveats:
 part of the fusion gain comes from using the better modality for each event, and the
 text models rely on an event keyword that would not help on a new disaster. Caching frozen features kept the whole study, including
 all development runs, to about 20\,Wh.

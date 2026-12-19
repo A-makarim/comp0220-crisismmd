@@ -1,6 +1,6 @@
 # Report
 
-ACM `acmart` (sigconf) source of the coursework report.
+ACM `acmart` (acmsmall, single column) source of the coursework report.
 
 ```
 report/
