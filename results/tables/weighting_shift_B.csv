@@ -1,0 +1,16 @@
+class,seed,support,correct_plain,correct_weighted,change,mcnemar_p
+affected_individuals,0,9,0,4,4,0.125
+infrastructure_and_utility_damage,0,81,63,64,1,1
+not_humanitarian,0,504,444,431,-13,0.01916
+other_relevant_information,0,235,199,194,-5,0.3018
+rescue_volunteering_or_donation_effort,0,126,87,102,15,0.0007286
+affected_individuals,1,9,0,4,4,0.125
+infrastructure_and_utility_damage,1,81,68,69,1,1
+not_humanitarian,1,504,465,419,-46,2.842e-14
+other_relevant_information,1,235,195,195,0,1
+rescue_volunteering_or_donation_effort,1,126,79,107,28,7.451e-09
+affected_individuals,2,9,3,4,1,1
+infrastructure_and_utility_damage,2,81,63,73,10,0.01294
+not_humanitarian,2,504,458,400,-58,1.058e-16
+other_relevant_information,2,235,186,208,22,1.049e-05
+rescue_volunteering_or_donation_effort,2,126,88,100,12,0.0004883

@@ -120,6 +120,16 @@ def affected_significance(y: np.ndarray, affected: dict, preds: dict, n_resample
         for c, d, lo, hi in zip([*MISSING, "average"], diff, low, high):
             rows.append({"comparison": f"{a} - {b}", "condition": c, "macro_f1_diff": d,
                          "ci95_low": lo, "ci95_high": hi, "significant": bool(lo > 0 or hi < 0)})
+
+    # Does the gain from modality dropout depend on the indicators? (difference of the two gains)
+    def interaction(s: np.ndarray) -> np.ndarray:
+        without = s[..., position["dropout_no_indicators"], :] - s[..., position["baseline_no_indicators"], :]
+        return without - (s[..., position["dropout"], :] - s[..., position["baseline"], :])
+
+    low, high = np.percentile(interaction(samples), [2.5, 97.5], axis=0)
+    for c, d, lo, hi in zip([*MISSING, "average"], interaction(observed), low, high):
+        rows.append({"comparison": "dropout gain without indicators - with indicators", "condition": c,
+                     "macro_f1_diff": d, "ci95_low": lo, "ci95_high": hi, "significant": bool(lo > 0 or hi < 0)})
     return pd.DataFrame(rows)
 
 

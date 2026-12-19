@@ -33,14 +33,16 @@ from crisismmd.runlog import DEFAULT_CARBON_INTENSITY_G  # noqa: E402
 INTENSITY_LOW = DEFAULT_CARBON_INTENSITY_G  # GB 2024 annual average
 INTENSITY_CENTRAL = 217.4                   # CodeCarbon GBR value used in the per-run log
 INTENSITY_HIGH = 300.0                      # high-demand winter evening on the GB grid
-STAGE_ORDER = ["Development", "Final training", "Part C extension", "Artefact production", "Failed"]
+STAGE_ORDER = ["Development", "Final training", "Part C extension", "Evaluation", "Artefact production", "Failed"]
 # Hand-placed labels for points that would otherwise overlap: (dx, dy, alignment)
 LABEL_OFFSETS = {
     ("A", "text_cnn"): (-6, -2, "right"),
     ("A", "text_bilstm"): (6, -2, "left"),
-    ("B", "fusion_cnn_weighted"): (6, -7, "left"),
+    ("B", "fusion_cnn_weighted"): (6, -9, "left"),
+    ("B", "fusion_cnn"): (6, -7, "left"),
 }
 COLOURS = {"Development": "#ff7f0e", "Final training": "#1f77b4", "Part C extension": "#2ca02c",
+           "Evaluation": "#8c564b",
            "Artefact production": "#9467bd", "Failed": "#d62728"}
 
 
@@ -54,6 +56,8 @@ def stage(row: pd.Series) -> str:
         return "Failed"
     if row["part"] == "setup":
         return "Artefact production"
+    if row["model"] == "shortcut_test":
+        return "Evaluation"   # robustness test on saved checkpoints, no training
     if row["run_type"] in ("debug", "exploratory"):
         return "Development"
     if row["part"] == "C":
@@ -149,7 +153,7 @@ def main() -> None:
     # Scaling: fixed vs data-dependent vs experiment-dependent components
     features_kwh = runs.loc[runs["stage"] == "Artefact production", "energy_kwh"].sum()
     training_kwh = runs.loc[runs["stage"].isin(["Final training", "Part C extension"]), "energy_kwh"].sum()
-    dev_kwh = runs.loc[runs["stage"].isin(["Development", "Failed"]), "energy_kwh"].sum()
+    dev_kwh = runs.loc[runs["stage"].isin(["Development", "Evaluation", "Failed"]), "energy_kwh"].sum()
     overhead_s = unmeasured_overhead(runs)
     # Overhead energy at the mean measured power of all runs. This is an upper bound:
     # start-up is mostly single-threaded CPU work with the GPU idle.
