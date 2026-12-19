@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import torch
 from torch import nn
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
 
 from crisismmd.metrics import macro_f1
 
@@ -167,3 +167,9 @@ def class_weights_from_labels(labels: np.ndarray, n_classes: int) -> torch.Tenso
     if (counts == 0).any():
         raise ValueError("every class needs at least one training example")
     return torch.tensor(len(labels) / (n_classes * counts), dtype=torch.float32)
+
+
+def balanced_sampler(labels: np.ndarray, n_classes: int, seed: int) -> WeightedRandomSampler:
+    """Sample with replacement so that every class is drawn equally often on average."""
+    weights = class_weights_from_labels(labels, n_classes)[torch.as_tensor(labels)]
+    return WeightedRandomSampler(weights, len(labels), replacement=True, generator=torch.Generator().manual_seed(seed))

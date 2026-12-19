@@ -1,0 +1,13 @@
+task,variant,setting,trainable_params,val_macro_f1_mean,val_macro_f1_std,diff_to_final,best_epochs,train_time_s_mean,energy_wh_total
+A,,final model,1172654,0.8509,0.0023,0.0,4/3/4,10.0,0.561
+A,small,"50 filters, 128 head units",972184,0.8474,0.0026,-0.0035,5/5/6,14.1,0.714
+A,large,"200 filters, 512 head units",1688794,0.8469,0.0042,-0.004,2/3/2,8.6,0.532
+A,lr0.0003,learning rate 0.0003,1172654,0.8474,0.0018,-0.0035,4/9/6,20.3,1.129
+A,lr0.003,learning rate 0.003,1172654,0.846,0.0026,-0.0049,2/2/2,9.4,0.528
+A,drop0.3,dropout 0.3,1172654,0.8504,0.0056,-0.0005,3/3/4,9.9,0.551
+A,drop0.7,dropout 0.7,1172654,0.8459,0.0021,-0.005,4/5/6,12.1,0.616
+A,minfreq1,vocabulary: all training tokens,1985326,0.843,0.0038,-0.0079,2/3/6,10.3,0.554
+A,minfreq5,vocabulary: at least 5 occurrences,705966,0.8557,0.0058,0.0048,4/3/6,11.0,0.573
+B,weighted,class weights (final model),1015729,0.7086,0.0359,0.0,13/8/9,12.9,0.683
+B,,no intervention,1015729,0.6622,0.0173,-0.0464,8/6/8,9.4,0.515
+B,sampler,weighted sampler,1015729,0.6994,0.0234,-0.0092,11/6/6,15.4,0.803

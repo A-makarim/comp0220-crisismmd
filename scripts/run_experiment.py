@@ -38,6 +38,7 @@ from crisismmd.runlog import RunLogger  # noqa: E402
 from crisismmd.text import Vocabulary  # noqa: E402
 from crisismmd.train import (  # noqa: E402
     TrainConfig,
+    balanced_sampler,
     class_weights_from_labels,
     make_loader,
     predict,
@@ -62,14 +63,23 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--seeds", type=int, nargs="+", default=[0])
     p.add_argument("--run-type", default="exploratory", choices=["debug", "exploratory", "final"])
     p.add_argument("--class-weights", action="store_true", help="inverse-frequency weighted cross-entropy")
+    p.add_argument("--balanced-sampler", action="store_true", help="draw training examples with equal class frequency")
     p.add_argument("--variant", default="", help="label for this configuration, e.g. 'weighted'")
     p.add_argument("--fraction", type=float, default=1.0, help="fraction of training data (debug runs)")
     p.add_argument("--max-epochs", type=int, default=TrainConfig.max_epochs)
     p.add_argument("--lr", type=float, default=TrainConfig.lr)
     p.add_argument("--min-freq", type=int, default=2)
+    p.add_argument("--cnn-filters", type=int, default=ModelConfig.cnn_filters, help="TextCNN filters per width")
+    p.add_argument("--head-hidden", type=int, default=ModelConfig.head_hidden, help="hidden units of the MLP head")
+    p.add_argument("--dropout", type=float, default=ModelConfig.dropout)
     p.add_argument("--purpose", default="")
     p.add_argument("--reason", default="", help="reason for a rerun, if any")
-    return p.parse_args()
+    args = p.parse_args()
+    changed = any(getattr(args, name) != p.get_default(name)
+                  for name in ("cnn_filters", "head_hidden", "dropout", "lr", "min_freq", "balanced_sampler"))
+    if changed and not args.variant:
+        p.error("give a --variant name when changing a setting, so the runs are not mixed up")
+    return args
 
 
 def save_predictions(path: Path, df: pd.DataFrame, probs: np.ndarray, classes: tuple[str, ...]) -> None:
@@ -99,6 +109,7 @@ def run_one(args: argparse.Namespace, seed: int) -> None:
     n_classes = len(task.classes)
     variant = args.variant or ("weighted" if args.class_weights else "")
     model_label = f"{args.model}_{variant}" if variant else args.model
+    model_cfg = ModelConfig(cnn_filters=args.cnn_filters, head_hidden=args.head_hidden, dropout=args.dropout)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     set_seed(seed)
 
@@ -132,12 +143,13 @@ def run_one(args: argparse.Namespace, seed: int) -> None:
             probs = {s: np.eye(n_classes)[np.full(len(datasets[s]), majority)] for s in eval_splits}
             history, best_epoch, epochs, params, train_time = [], 0, 0, 0, 0.0
         else:
-            model = build_model(args.model, len(vocab), n_classes, ModelConfig())
+            model = build_model(args.model, len(vocab), n_classes, model_cfg)
             cfg = TrainConfig(lr=args.lr, max_epochs=args.max_epochs)
             weights = class_weights_from_labels(y_train, n_classes) if args.class_weights else None
+            sampler = balanced_sampler(y_train, n_classes, seed) if args.balanced_sampler else None
             result = train(
                 model,
-                make_loader(datasets["train"], cfg.batch_size, shuffle=True, seed=seed),
+                make_loader(datasets["train"], cfg.batch_size, shuffle=True, seed=seed, sampler=sampler),
                 make_loader(datasets["dev"], 256, shuffle=False),
                 n_classes, cfg, device, class_weights=weights,
             )
@@ -155,7 +167,7 @@ def run_one(args: argparse.Namespace, seed: int) -> None:
             PREDICTIONS_DIR.mkdir(parents=True, exist_ok=True)
             save_predictions(PREDICTIONS_DIR / f"{run.experiment_id}_{split}.csv", df, probs[split], task.classes)
 
-        config = {"args": vars(args), "seed": seed, "model_config": asdict(ModelConfig()),
+        config = {"args": vars(args), "seed": seed, "model_config": asdict(model_cfg),
                   "train_config": asdict(TrainConfig(lr=args.lr, max_epochs=args.max_epochs)),
                   "vocab_size": len(vocab), "n_train": len(train_df), "device": str(device)}
         (exp_dir / "config.json").write_text(json.dumps(config, indent=2))

@@ -55,6 +55,48 @@ def affected_only(final: pd.DataFrame) -> pd.DataFrame:
                 .reset_index())
 
 
+def affected_significance(final: pd.DataFrame, n_resamples: int = 2000) -> pd.DataFrame:
+    """Paired bootstrap of the proposed model's gain on the examples that lost a modality.
+
+    Each resample draws test tweets once and applies them to every condition, seed and
+    variant. The row ``average`` is the mean gain over the four missing-input conditions.
+    """
+    from crisismmd.metrics import macro_f1
+    from crisismmd.paths import PREDICTIONS_DIR
+
+    conditions = CONDITIONS[1:]
+    y, affected, preds = None, {}, {}
+    for _, run in final.iterrows():
+        table = pd.read_csv(PREDICTIONS_DIR / f"{run['experiment_id']}_test.csv")
+        for c in conditions:
+            sub = table[table["condition"] == c]
+            mask = sub[f"{c.split('_')[0]}_avail"].to_numpy() == 0
+            if y is None:
+                y = sub["label"].to_numpy()
+            if not (np.array_equal(y, sub["label"]) and np.array_equal(affected.setdefault(c, mask), mask)):
+                raise ValueError(f"{run['experiment_id']}: examples or masks differ between runs")
+            preds.setdefault((run["variant"], c), []).append(sub["pred"].to_numpy())
+
+    def gains(idx: np.ndarray, other: str) -> list[float]:
+        out = []
+        for c in conditions:
+            rows = idx[affected[c][idx]]
+            score = {v: np.mean([macro_f1(y[rows], p[rows], 2) for p in preds[v, c]]) for v in ("dropout", other)}
+            out.append(score["dropout"] - score[other])
+        return [*out, float(np.mean(out))]
+
+    rows = []
+    for other in ("baseline", "dropout_no_indicators"):
+        rng = np.random.default_rng(0)
+        observed = gains(np.arange(len(y)), other)
+        samples = np.array([gains(rng.integers(0, len(y), len(y)), other) for _ in range(n_resamples)])
+        low, high = np.percentile(samples, [2.5, 97.5], axis=0)
+        for c, d, lo, hi in zip([*conditions, "average"], observed, low, high):
+            rows.append({"comparison": f"dropout - {other}", "condition": c, "macro_f1_diff": d,
+                         "ci95_low": lo, "ci95_high": hi, "significant": bool(lo > 0 or hi < 0)})
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     runs = pd.read_csv(TABLES_DIR / "part_c_runs.csv")
 
@@ -88,6 +130,11 @@ def main() -> None:
     print("\ntest macro-F1 on the examples that actually lost a modality (mean of 3 seeds):")
     print(affected.pivot(index="variant", columns="condition", values="macro_f1_mean")
                   .reindex(columns=CONDITIONS[1:]).to_string(float_format=lambda x: f"{x:.4f}"))
+
+    gains = affected_significance(final)
+    gains.to_csv(TABLES_DIR / "significance_C.csv", index=False, float_format="%.4f")
+    print("\ngain of modality dropout + indicators on affected examples (paired bootstrap):")
+    print(gains.to_string(index=False, float_format=lambda x: f"{x:+.4f}"))
 
     fig, ax = plt.subplots(figsize=(9, 3.6))
     width = 0.8 / len(table)

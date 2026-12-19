@@ -1,27 +1,27 @@
 {
-  "runs_total": 47,
+  "runs_total": 74,
   "runs_by_type": {
     "final": 39,
-    "exploratory": 4,
+    "exploratory": 31,
     "debug": 2,
     "failed": 2
   },
-  "epochs_total": 323,
-  "measured_runtime_s": 681.9599999999999,
-  "unmeasured_overhead_s_estimate": 322.67,
-  "unmeasured_overhead_kwh_estimate": 0.004993615527465335,
-  "energy_kwh_total": 0.01055395929311761,
-  "emissions_kg_total_central": 0.0022886332968614417,
+  "epochs_total": 524,
+  "measured_runtime_s": 1039.82,
+  "unmeasured_overhead_s_estimate": 461.52,
+  "unmeasured_overhead_kwh_estimate": 0.007347316140991015,
+  "energy_kwh_total": 0.016553749067700806,
+  "emissions_kg_total_central": 0.0035930475917538684,
   "emissions_kg_range": [
-    0.0013086909523465837,
-    0.003166187787935283
+    0.0020526648843949,
+    0.004966124720310243
   ],
   "energy_methods": {
-    "measured (CodeCarbon)": 46,
+    "measured (CodeCarbon)": 73,
     "estimated (runtime x power model)": 1
   },
-  "wasted_compute_ratio": 0.010067200495602885,
-  "largest_stage": "Final training",
+  "wasted_compute_ratio": 0.006117871382936723,
+  "largest_stage": "Development",
   "marginal_carbon_cost": {
     "A": {
       "baseline": "text_cnn",

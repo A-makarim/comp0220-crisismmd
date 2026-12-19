@@ -38,13 +38,13 @@ on Part A, and from 0.598 to 0.682 on Part B, consistently over three seeds. On 
 imbalanced Part B, an inverse-frequency class-weighted loss raises macro-F1 further to
 0.734 and reduces its seed standard deviation from 0.051 to 0.007, at a cost of 0.8
 points of accuracy. As a research extension we test whether modality dropout makes
-fusion robust to missing inputs: it improves macro-F1 on affected examples by up to
-2.3 points without hurting complete inputs, while an ablation shows that explicit
-availability indicators are unnecessary. Further analyses show that the better single
+fusion robust to missing inputs: macro-F1 on affected examples rises by 1.1 points on
+average without hurting complete inputs, but the gain is not statistically significant, and
+an ablation shows no benefit from explicit availability indicators. Further analyses show that the better single
 modality depends on the disaster event, that the text models exploit an event-specific
-keyword shortcut, and that fusion is also the best calibrated model. The full study (47 logged runs, including
-development and failed runs) consumed 10.6\,Wh, about 2.3\,gCO$_2$e, mostly because the
-image features were computed once and cached.
+keyword shortcut, and that fusion is also the best calibrated model. The full study (74 logged runs, including
+development and failed runs) consumed 16.6\,Wh, about 3.6\,gCO$_2$e. Computing the image
+features once and caching them kept this low.
 \end{abstract}
 
 \keywords{multimodal learning, crisis informatics, late fusion, class imbalance, missing modalities, Green AI}
@@ -80,7 +80,8 @@ studied on text~\cite{imran2015survey}. CrisisMMD~\cite{alam2018crisismmd} made 
 multimodal setting measurable, and Ofli et al.~\cite{ofli2020analysis} showed that a late
 fusion of a text CNN and a VGG16 image network beats either modality on its tasks. Later
 work fused the modalities more tightly, for example with cross-attention between image
-regions and words~\cite{abavisani2020multimodal}. More generally, late fusion of
+regions and words~\cite{abavisani2020multimodal}. Teng and \"Ohman~\cite{teng2025ambiguous} study the
+tweets whose text and image labels disagree, which the agreed-label splits leave out. More generally, late fusion of
 separately encoded modalities is a strong and cheap baseline for multimodal
 classification~\cite{kiela2018efficient,baltrusaitis2019survey}, which is why we keep it
 fixed and study what changes its behaviour: the text encoder, class imbalance and missing
@@ -193,7 +194,7 @@ The BiLSTM~\cite{hochreiter1997lstm} has one layer with 150 units per
 direction over packed sequences; the final forward and backward states are
 concatenated, again giving 300 dimensions. Matching the output size means that
 swapping the encoder inside the fusion model leaves the image branch and classifier
-exactly unchanged, as required for the Part A architecture comparison.
+exactly unchanged, as required for the Part A architecture comparison. 
 
 \paragraph{Head and fusion.} Every model ends in the same head: dropout 0.5, a 256-unit
 ReLU layer, dropout 0.5 and a linear output (Fig.~\ref{fig:arch}). Fusion is late
@@ -202,7 +203,9 @@ majority-class baseline always predicts the most frequent training class.
 
 \paragraph{Training protocol.} All models use Adam~\cite{kingma2015adam} with learning
 rate $10^{-3}$, batch size 64, cross-entropy, at most 20 epochs and early stopping on
-validation macro-F1 with patience 3; the best-validation weights are restored. Seeds 0,
+validation macro-F1 with patience 3; the best-validation
+weights are restored. Appendix~\ref{app:sens} changes the main fixed settings one at a time;
+none of the alternatives is clearly better on validation. Seeds 0,
 1 and 2 fix Python, NumPy, PyTorch and cuDNN. We report mean and sample standard
 deviation over seeds. Confusion matrices and case studies use the seed with the median
 validation macro-F1, chosen before looking at test results. Macro-F1 always averages
@@ -396,7 +399,8 @@ Grey bars span the range of the three models.}
 
 For Part B we keep the TextCNN fusion, chosen on Part A \emph{validation} macro-F1, and
 compare plain cross-entropy with one imbalance intervention: inverse-frequency class
-weights $w_c = N/(K n_c)$ computed from training labels only. Architecture, optimiser,
+weights $w_c = N/(K n_c)$ computed from training labels only. A weighted sampler did slightly
+worse on validation (0.699 vs 0.709, Appendix~\ref{app:sens}). Architecture, optimiser,
 epoch budget and early stopping stay identical.
 
 \begin{table}[htbp]
@@ -427,8 +431,8 @@ predictions. The image model is stable (0.002) but never predicts
 \paragraph{Imbalance.} With plain cross-entropy, fusion identifies 0, 0 and 3 of the
 nine \emph{affected\_individuals} test examples on the three seeds, which makes its
 macro-F1 swing between 0.649 and 0.741. Class weighting finds 4 of 9 on every seed and
-raises macro-F1 to 0.734 with a seed standard deviation of 0.007. Fig.~\ref{fig:perclass}
-shows the trade-off between common and rare classes: F1 rises for
+raises macro-F1 to 0.734 with a seed standard deviation of 0.007. Figs.~\ref{fig:confB} and~\ref{fig:perclass}
+show the trade-off between common and rare classes: F1 rises for
 \emph{affected\_individuals} (0.15 $\to$ 0.41) and \emph{rescue/volunteering/donation}
 (0.72 $\to$ 0.75), while it drops for the majority \emph{not\_humanitarian} class (0.872
 $\to$ 0.858) and for \emph{infrastructure damage} (0.829 $\to$ 0.818). Accuracy falls by
@@ -447,9 +451,18 @@ correct predictions stays about the same.
 
 \begin{figure}[htbp]
 \centering
+\includegraphics[width=0.85\textwidth]{confusion_B_pair.png}
+\caption{Part B test confusion matrices of the median-validation fusion runs (counts and
+row percentages).}
+\label{fig:confB}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
 \includegraphics[width=0.8\textwidth]{per_class_f1_B.png}
 \caption{Per-class test F1 in Part B, classes ordered by frequency. Class weighting
-trades a little F1 on frequent classes for large gains on the rarest one.}
+trades a little F1 on frequent classes for large gains on the rarest one. Precision and
+recall are in Appendix~\ref{app:perclass}.}
 \label{fig:perclass}
 \end{figure}
 
@@ -500,7 +513,7 @@ differently in both tasks: the text models are overconfident (fitted temperature
 Part A and 1.9 in Part B; in Part B they report 0.86 mean confidence at 0.73 accuracy),
 whereas the image models, trained on frozen features, are slightly underconfident
 (temperature 0.87). Fusion is the best calibrated model before any correction, and a single
-temperature halves the ECE of every model without changing any prediction. Class weighting
+temperature cuts the ECE of every model by 31 to 57\% without changing any prediction. Class weighting
 does not harm top-label calibration, but, as expected from the weighted loss, it raises the
 mean predicted probability of \emph{affected individuals} from 0.91\% to 1.40\% against a
 test frequency of 0.94\%.
@@ -600,20 +613,21 @@ dropout does not change performance on complete inputs (0.862 vs 0.863). At the
 condition level its gains are small (up to 0.8 points) and comparable to seed
 variation, because most examples in each condition are complete. Restricting the
 evaluation to the examples that actually lost a modality isolates the effect: modality
-dropout improves macro-F1 by 2.3 points with 25\% missing text and by 1.0 point with
-50\% missing images, but not with 50\% missing text. On examples without text, the
+dropout scores higher in all four conditions, by 0.3 to 2.3 points. A paired bootstrap over
+tweets gives an average gain of 1.1 points with a 95\% interval of $-0.2$ to $+2.5$, so the
+improvement is not significant. On examples without text, the
 dropout models reach 0.79--0.82, at or above the standalone image model (0.787 on the
 full test set), so the fusion model has learned to rely on its image branch alone.
 
-\paragraph{Ablation.} Removing the availability indicators does not hurt; it is
-marginally better in most conditions. Zeroing a representation already tells the head
+\paragraph{Ablation.} Removing the availability indicators does not hurt: the average
+difference on affected examples is 0.7 points in favour of the version without them (95\%
+interval $-0.1$ to $+1.4$), and only the 50\% missing images condition is just significant. Zeroing a representation already tells the head
 that a modality is absent, so the indicators are redundant here.
 
-\paragraph{Conclusion.} The hypothesis is only partly supported: modality dropout gives
-a consistent but small improvement on affected examples, at no cost on complete inputs,
-and the indicators are unnecessary. The effect is smaller than the variation across
-seeds at the condition level, so a production system would need more seeds or larger
-test sets to confirm it. A likely reason for the small effect is that late fusion over a
+\paragraph{Conclusion.} The hypothesis is not confirmed. Modality dropout costs nothing on complete
+inputs and is ahead in every missing-input condition, but the gain is small enough to be
+chance on this test set; a larger test set or more seeds would be needed to settle it. The
+indicators did not help. A likely reason for the small effect is that late fusion over a
 frozen image encoder already degrades gracefully, leaving little room for improvement.
 
 % ---------------------------------------------------------------------------
@@ -634,10 +648,10 @@ logging started was estimated with the formula of Section 5.2 of the guidance. T
 outside the measured windows (start-up, imports, data loading) is estimated from gaps
 between consecutive runs: 2--5\,s within a process and 11--17\,s between processes.
 
-\paragraph{Computational activity.} We logged 47 runs: 39 final (including feature
-extraction and the majority baselines), 4 exploratory (tuning the dropout rate and the
-shortcut test of Section~\ref{sec:partA}), 2 debug and 2 failed. They completed 323
-training epochs in 682\,s of measured runtime.
+\paragraph{Computational activity.} We logged 74 runs: 39 final (including feature
+extraction and the majority baselines), 31 exploratory (27 for the sensitivity check, 3 for
+tuning the dropout rate and the shortcut test), 2 debug and 2 failed. They completed 524
+training epochs in 1{,}040\,s of measured runtime.
 
 \begin{table}[htbp]
 \caption{Computational impact by workflow stage (central carbon intensity).}
@@ -648,37 +662,59 @@ training epochs in 682\,s of measured runtime.
 \toprule
 Stage & Runs & Runtime & Energy & Emissions & Share\\
 \midrule
-Development & 6 & 141\,s & 1.90\,Wh & 0.41\,g & 18\%\\
-Final training & 29 & 299\,s & 4.84\,Wh & 1.05\,g & 46\%\\
-Part C extension & 9 & 158\,s & 2.47\,Wh & 0.54\,g & 23\%\\
-Artefact production & 1 & 77\,s & 1.26\,Wh & 0.27\,g & 12\%\\
+Development & 33 & 499\,s & 7.90\,Wh & 1.72\,g & 48\%\\
+Final training & 29 & 299\,s & 4.84\,Wh & 1.05\,g & 29\%\\
+Part C extension & 9 & 158\,s & 2.47\,Wh & 0.54\,g & 15\%\\
+Artefact production & 1 & 77\,s & 1.26\,Wh & 0.27\,g & 8\%\\
 Failed & 2 & 7\,s & 0.09\,Wh & 0.01\,g & 1\%\\
 \midrule
-Total measured & 47 & 682\,s & 10.55\,Wh & 2.29\,g & \\
-Start-up overhead (est.) & & 323\,s & $\leq$4.99\,Wh & $\leq$1.09\,g & \\
+Total measured & 74 & 1{,}040\,s & 16.55\,Wh & 3.59\,g & \\
+Start-up overhead (est.) & & 462\,s & $\leq$7.35\,Wh & $\leq$1.60\,g & \\
+Verification re-run (separate) & 43 & 19\,min & 11.59\,Wh & 2.52\,g & \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \paragraph{Energy and emissions.} Table~\ref{tab:envstage} and Fig.~\ref{fig:envstage}
-break down the 10.55\,Wh measured, or 2.29\,gCO$_2$e (range 1.31--3.17\,g). Evaluation is
+break down the 16.55\,Wh measured, or 3.59\,gCO$_2$e (range 2.05--4.97\,g). Evaluation is
 included in each run (prediction takes under a second) rather than reported separately.
-Final training of Parts A and B is the largest contributor (46\%), followed by the Part C
-extension (23\%), development including the shortcut test (18\%) and the one-off
-feature cache (12\%). The wasted-compute ratio, the
-energy of failed runs over all training energy, is 1.0\%. The estimated start-up
-overhead adds at most 5.0\,Wh; it is an upper bound because it assumes the mean measured
+Development is the largest contributor (48\%), mostly the
+sensitivity check (6.0\,Wh), followed by final training of Parts A and B (29\%), Part C (15\%)
+and the one-off feature cache (8\%). The wasted-compute ratio, the
+energy of failed runs over all training energy, is 0.6\%. The estimated start-up
+overhead adds at most 7.3\,Wh; it is an upper bound because it assumes the mean measured
 power, although start-up is mostly single-threaded CPU work with the GPU idle.
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.62\textwidth]{env_by_stage.png}
-\caption{Measured energy by workflow stage.}
-\label{fig:envstage}
-\end{figure}
+\begin{table}[htbp]
+\caption{Performance and cost by model (three seeds each; Part C uses the mean over its five
+conditions). Dominated: another model in the same part scores higher with less energy.}
+\label{tab:envmodel}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrl}
+\toprule
+Part & Model & Macro-F1 & Energy & Emissions & F1/kWh & Note\\
+\midrule
+A & Text (TextCNN) & 0.804 & 0.61\,Wh & 0.13\,g & 1{,}321 & dominated\\
+A & Text (BiLSTM) & 0.797 & 0.69\,Wh & 0.15\,g & 1{,}162 & dominated\\
+A & Image & 0.787 & 0.23\,Wh & 0.05\,g & 3{,}415 & cheapest\\
+A & Fusion (TextCNN) & 0.866 & 0.56\,Wh & 0.12\,g & 1{,}543 & best score\\
+A & Fusion (BiLSTM) & 0.860 & 0.75\,Wh & 0.16\,g & 1{,}149 & dominated\\
+\midrule
+B & Text (TextCNN) & 0.555 & 0.57\,Wh & 0.12\,g & 981 & dominated\\
+B & Image & 0.598 & 0.21\,Wh & 0.05\,g & 2{,}835 & cheapest\\
+B & Fusion, CE & 0.682 & 0.51\,Wh & 0.11\,g & 1{,}325 & \\
+B & Fusion, weighted & 0.734 & 0.68\,Wh & 0.15\,g & 1{,}075 & best score\\
+\midrule
+C & Baseline & 0.839 & 0.80\,Wh & 0.17\,g & 1{,}052 & dominated\\
+C & Dropout + indicators & 0.842 & 0.77\,Wh & 0.17\,g & 1{,}095 & cheapest\\
+C & Dropout, no indicators & 0.845 & 0.90\,Wh & 0.20\,g & 938 & best score\\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\paragraph{Relationship with model performance.} Fig.~\ref{fig:envperf} relates
-performance to energy for three seeds of each configuration. The image model is by far
+\paragraph{Relationship with model performance.} Table~\ref{tab:envmodel} and
+Fig.~\ref{fig:envperf} relate performance to energy for three seeds of each configuration. The image model is by far
 the most energy-efficient (3{,}415 macro-F1 per kWh on Part A), because it only trains a
 small head on cached features. On Part A, fusion is \emph{cheaper} than the text model
 (0.56 vs 0.61\,Wh for three seeds) while scoring 6.2 points higher, because it converges
@@ -700,7 +736,7 @@ costs (feature extraction, tokenisation, training epochs, prediction) scale roug
 linearly with the number of examples $N$ for a fixed architecture and epoch count.
 \emph{Experiment-dependent} costs scale with the number of runs: seeds $S$ times
 configurations $K$. \emph{Fixed} costs (process start-up, model loading, plotting) do
-not depend on $N$. Keeping the same 47 runs and epoch counts, the training energy scales
+not depend on $N$. Keeping the same 74 runs and epoch counts, the training energy scales
 as $E_\text{new} \approx E \cdot (N_\text{new}/N)(H_\text{new}/H)(R_\text{new}/R)$ with
 $H$ the epochs and $R$ the runs, giving the scenarios in Table~\ref{tab:scaling} and
 Fig.~\ref{fig:scaling}. At our scale the fixed start-up overhead is about a third of the
@@ -708,7 +744,7 @@ total; at 100$\times$ it falls below 1\% and training dominates. Two effects cou
 this extrapolation. Larger datasets usually need more epochs before early stopping, and a
 broader hyperparameter search multiplies the cost again, since
 $E_\text{search} \propto N \cdot H \cdot S \cdot K$: a 100$\times$ dataset with a
-10-configuration search would approach 10\,kWh.
+10-configuration search would need about 17\,kWh.
 
 \begin{table}[htbp]
 \caption{Scaling scenarios with the same runs and epochs. Emissions: central value
@@ -720,33 +756,28 @@ $E_\text{search} \propto N \cdot H \cdot S \cdot K$: a 100$\times$ dataset with 
 \toprule
 Scenario & Examples & Data-dep. & Fixed & Emissions\\
 \midrule
-Measured (1$\times$) & 9{,}601 & 10.6\,Wh & 5.0\,Wh & 3.4\,g (1.9--4.7)\\
-Medium (10$\times$) & 96{,}010 & 106\,Wh & 5.0\,Wh & 24\,g (14--33)\\
-Large (100$\times$) & 960{,}100 & 1{,}055\,Wh & 5.0\,Wh & 231\,g (131--318)\\
+Measured (1$\times$) & 9{,}601 & 16.6\,Wh & 7.3\,Wh & 5.2\,g (3.0--7.2)\\
+Medium (10$\times$) & 96{,}010 & 166\,Wh & 7.3\,Wh & 38\,g (21--52)\\
+Large (100$\times$) & 960{,}100 & 1{,}655\,Wh & 7.3\,Wh & 361\,g (206--499)\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.55\textwidth]{env_scaling.png}
-\caption{Scaled operational emissions; error bars show the carbon-intensity range.}
-\label{fig:scaling}
-\end{figure}
-
 \paragraph{Mitigation and reflection.} Three decisions kept the footprint small without
 weakening the study. (1)~\emph{Caching frozen image features}: encoding the 12{,}708
-images once cost 1.26\,Wh, whereas re-encoding the roughly 11k training and validation
-images in every epoch would have cost about 1.1\,Wh per epoch, or around 290\,Wh for
-the 245 epochs of our image-based runs, almost 30 times our total. This was the largest
+images once cost 1.26\,Wh, whereas re-encoding the training and validation images in
+every epoch would have cost about 1.1\,Wh per Part A epoch, or around 440\,Wh over the 446
+epochs of our image-based runs, more than 25 times our total. This was the largest
 single saving. (2)~\emph{Smoke tests on 10\% of the data before full runs} caught a
-cache-loading bug in seconds; the two failed runs cost 0.09\,Wh together. The final full
-re-run that verified reproducibility (Section~\ref{sec:repro}) used a further 11.6\,Wh
-(2.5\,g); its runs are logged separately and not counted in the totals above. (3)~\emph{Running all
+cache-loading bug in seconds; the two failed runs cost 0.09\,Wh together. The re-run that verified
+reproducibility (Section~\ref{sec:repro}) used a further 11.6\,Wh, listed separately in
+Table~\ref{tab:envstage}. (3)~\emph{Running all
 seeds of a configuration in one process} avoided repeated start-up, which costs
 11--17\,s per process against 2--5\,s between seeds. Further savings are possible:
 mixed-precision feature extraction, and reusing one vocabulary and dataset object
-across seeds. We did not reduce the number of seeds or ablations to lower the footprint,
+across seeds. The sensitivity check
+could have started with one seed per setting, which would have saved part of its 6\,Wh. We did
+not reduce the number of seeds or ablations to lower the footprint,
 since that would have weakened the conclusions.
 
 % ---------------------------------------------------------------------------
@@ -763,11 +794,11 @@ evaluation script reproduces its logged test macro-F1 exactly (0.8653 for Part A
 for Part B). A single script, \texttt{reproduce.sh}, either rebuilds the
 result tables from the saved run log and predictions in about 1.5 minutes on a CPU, or re-runs
 the whole pipeline from the download; both modes write to a separate directory and
-compare the new tables with the committed ones. The quick mode reproduces all eight
+compare the new tables with the committed ones. The quick mode reproduces all ten
 tables it covers exactly (the shortcut test and the case-study figure need the
 checkpoints or images, so only the full mode reruns them). We also ran the full mode once from scratch (43 runs in 19
 minutes): because every seed fixes Python, NumPy, PyTorch and cuDNN, the retrained models
-produce bit-identical predictions, and all nine result tables, including the
+produce bit-identical predictions, and the nine result tables compared, including the
 counterfactual test, match exactly. Exact package versions are pinned, and continuous integration
 runs the unit tests on every pull request.
 
@@ -793,11 +824,11 @@ either modality alone: 6.2 macro-F1 points on the binary task and 8.4 points on 
 five-class task, consistently across seeds. The TextCNN and BiLSTM cannot be separated
 statistically, and the TextCNN is cheaper and more stable. On the imbalanced humanitarian task, class weighting makes the rarest class
 learnable and the results stable across seeds, at a small cost on frequent classes.
-Modality dropout makes fusion slightly more robust to missing inputs, and availability
-indicators are unnecessary. The per-event and counterfactual analyses add two caveats:
+Modality dropout gives a small gain on missing inputs that our test set cannot confirm, and
+availability indicators do not help. The per-event and counterfactual analyses add two caveats:
 part of the fusion gain comes from using the better modality for each event, and the
 text models rely on an event keyword that would not help on a new disaster. Caching frozen features kept the whole study, including
-all development runs, to about 10\,Wh.
+all development runs, to about 17\,Wh.
 
 % ---------------------------------------------------------------------------
 \section*{Contributions}
@@ -807,5 +838,90 @@ implementation, experiments, analysis, report and video.]}
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}
+
+\appendix
+\section{Per-class scores for Part B}
+\label{app:perclass}
+
+Table~\ref{tab:perclass} gives the scores behind Fig.~\ref{fig:perclass}. Class weighting mainly
+trades precision for recall: recall rises for the three smallest classes, and the precision of
+\emph{rescue / donation} and \emph{infrastructure} falls.
+
+\begin{table}[htbp]
+\caption{Part B test precision (P), recall (R) and F1 per class (mean of three seeds).}
+\label{tab:perclass}
+\small
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{lrcccccccccccc}
+\toprule
+& & \multicolumn{3}{c}{Text} & \multicolumn{3}{c}{Image} & \multicolumn{3}{c}{Fusion (CE)} & \multicolumn{3}{c}{Weighted}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}\cmidrule(lr){12-14}
+Class & $n$ & P & R & F1 & P & R & F1 & P & R & F1 & P & R & F1\\
+\midrule
+not humanitarian & 504 & .79 & .81 & .80 & .80 & .85 & .82 & .84 & .90 & .87 & .89 & .83 & .86\\
+other relevant info. & 235 & .70 & .72 & .71 & .85 & .72 & .78 & .86 & .82 & .84 & .83 & .85 & .84\\
+rescue / donation & 126 & .65 & .65 & .65 & .63 & .61 & .62 & .77 & .67 & .72 & .69 & .82 & .75\\
+infrastructure & 81 & .62 & .48 & .54 & .72 & .83 & .77 & .86 & .80 & .83 & .80 & .85 & .82\\
+affected individuals & 9 & .08 & .07 & .08 & .00 & .00 & .00 & .25 & .11 & .15 & .38 & .44 & .41\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Sensitivity to the fixed settings}
+\label{app:sens}
+
+The layer sizes, learning rate, dropout and vocabulary cut-off were fixed in advance. To check
+them we changed one setting at a time in the TextCNN fusion model, with the same protocol and
+seeds (Table~\ref{tab:sens}). The comparison uses the validation split only and was run after
+the final models, which we did not change. No alternative improves Part A by more than 0.005
+macro-F1. A smaller vocabulary has the highest mean, but the difference is within one
+seed standard deviation, so we would not claim it is better. Keeping every token is the worst
+option, which supports dropping words that occur once. In Part B both interventions beat plain
+cross-entropy, with class weights slightly ahead of the sampler.
+
+\begin{table}[htbp]
+\caption{Validation macro-F1 when one setting of the TextCNN fusion model is changed (mean
+$\pm$ std over three seeds; $\Delta$ is the difference to the final model).}
+\label{tab:sens}
+\small
+\begin{tabular}{llrcr}
+\toprule
+Part & Setting & Parameters & Val macro-F1 & $\Delta$\\
+\midrule
+A & Final model & 1.17\,M & \pmstd{0.851}{0.002} & \\
+A & Half the filters and head units (50, 128) & 0.97\,M & \pmstd{0.847}{0.003} & $-0.004$\\
+A & Twice the filters and head units (200, 512) & 1.69\,M & \pmstd{0.847}{0.004} & $-0.004$\\
+A & Learning rate 0.0003 & 1.17\,M & \pmstd{0.847}{0.002} & $-0.004$\\
+A & Learning rate 0.003 & 1.17\,M & \pmstd{0.846}{0.003} & $-0.005$\\
+A & Dropout 0.3 & 1.17\,M & \pmstd{0.850}{0.006} & $-0.001$\\
+A & Dropout 0.7 & 1.17\,M & \pmstd{0.846}{0.002} & $-0.005$\\
+A & Vocabulary: all training tokens & 1.99\,M & \pmstd{0.843}{0.004} & $-0.008$\\
+A & Vocabulary: at least 5 occurrences & 0.71\,M & \pmstd{0.856}{0.006} & $+0.005$\\
+\midrule
+B & Class weights (final model) & 1.02\,M & \pmstd{0.709}{0.036} & \\
+B & Weighted sampler & 1.02\,M & \pmstd{0.699}{0.023} & $-0.009$\\
+B & No intervention & 1.02\,M & \pmstd{0.662}{0.017} & $-0.046$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Additional energy figures}
+
+Figs.~\ref{fig:envstage} and~\ref{fig:scaling} plot the values of Tables~\ref{tab:envstage}
+and~\ref{tab:scaling}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{env_by_stage.png}
+\caption{Measured energy by workflow stage.}
+\label{fig:envstage}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{env_scaling.png}
+\caption{Scaled operational emissions; error bars show the carbon-intensity range.}
+\label{fig:scaling}
+\end{figure}
 
 \end{document}

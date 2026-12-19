@@ -64,8 +64,9 @@ exact McNemar test per seed (`python scripts/significance.py`, full table in
 | Modality dropout (p = 0.15) + indicators | 0.862 | 0.851 / 0.824 | 0.845 / 0.830 |
 | Modality dropout, no indicators (ablation) | 0.864 | 0.854 / 0.824 | 0.848 / 0.834 |
 
-On the examples that actually lost a modality, modality dropout improves macro-F1 by
-up to 2.3 points; the availability indicators do not add anything.
+On the examples that actually lost a modality, modality dropout scores 0.3 to 2.3 points
+higher (1.1 on average), but the average gain is not significant (95% CI -0.2 to +2.5,
+`results/tables/significance_C.csv`). The availability indicators do not help.
 
 ### Further analyses
 
@@ -81,13 +82,18 @@ up to 2.3 points; the availability indicators do not add anything.
   control words.
 * Calibration (`results/tables/calibration_summary.md`): text models are
   overconfident, image models slightly underconfident and fusion is the best calibrated;
-  temperature scaling fitted on validation halves the test ECE of every model.
+  temperature scaling fitted on validation cuts the test ECE of every model by 31 to 57%.
+* Sensitivity (`results/tables/sensitivity.csv`, validation only): changing the layer sizes,
+  learning rate, dropout or vocabulary cut-off one at a time never improves the Part A
+  fusion model by more than 0.005. In Part B, class weights (0.709) and a weighted
+  sampler (0.699) both beat plain cross-entropy (0.662).
 
 ### Environmental impact
 
-47 logged runs used 10.55 Wh measured with CodeCarbon (2.29 gCO2e, range
-1.3-3.2 g), plus an estimated upper bound of 5.0 Wh of start-up overhead outside the
-measured windows. Final training was the largest stage (46%).
+74 logged runs used 16.55 Wh measured with CodeCarbon (3.59 gCO2e, range
+2.1-5.0 g), plus an estimated upper bound of 7.3 Wh of start-up overhead outside the
+measured windows. Development was the largest stage (48%),
+mostly the sensitivity check; final training was 29%.
 
 Figures: [`results/figures/`](results/figures/); tables: [`results/tables/`](results/tables/).
 
@@ -104,8 +110,8 @@ Figures: [`results/figures/`](results/figures/); tables: [`results/tables/`](res
   [torchvision](https://github.com/pytorch/vision) (BSD-3-Clause), used frozen.
 * CodeCarbon ([mlco2/codecarbon](https://github.com/mlco2/codecarbon), MIT) for energy
   and emissions.
-* We wrote the TextCNN (Kim, 2014), BiLSTM (Hochreiter and Schmidhuber, 1997) and
-  modality dropout (Neverova et al., 2016) ourselves from the papers' descriptions.
+* The TextCNN (Kim, 2014), BiLSTM (Hochreiter and Schmidhuber, 1997) and modality dropout
+  (Neverova et al., 2016) follow the cited papers (`src/crisismmd/models.py`).
 
 Full references are in the report (`report/references.bib`).
 
@@ -131,15 +137,15 @@ used for every run in `results/`.
 One command checks the results without touching the committed `results/`:
 
 ```bash
-bash scripts/reproduce.sh quick   # ~1.5 min on a CPU: rebuilds 8 result tables from the saved
+bash scripts/reproduce.sh quick   # ~1.5 min on a CPU: rebuilds 10 result tables from the saved
                                   # run log and test predictions, then compares
 bash scripts/reproduce.sh full    # downloads the data, re-trains every final configuration
                                   # (~20 min on an RTX 4050), re-runs all analyses, then compares
 ```
 
 Quick mode rebuilds the summary tables of Parts A, B and C, the per-class and
-affected-individuals tables, the significance tests, the per-event scores and the
-calibration table. The mora counterfactual test and the case-study figure need every
+affected-individuals tables, the significance tests, the per-event scores, the calibration
+table and the sensitivity table. The mora counterfactual test and the case-study figure need every
 checkpoint or the raw images, so only `full` reruns them.
 
 Both write to `results_repro/` (set `OUT` to change it; the script refuses to overwrite a
@@ -148,8 +154,8 @@ directory it did not create) and end with
 and lists any value that differs by more than the tolerance (0.0005 for `quick`, 0.02
 for `full`, since GPU kernels can differ between machines). On our laptop the `full` mode
 re-trained all 43 runs in 19 minutes (11.6 Wh, logged in
-`results/runs/verification_runs.csv`) and reproduced every table exactly: the predictions
-are bit-identical. Any script can be
+`results/runs/verification_runs.csv`) and reproduced all nine tables compared
+exactly: the predictions are bit-identical. Any script can be
 pointed at another output directory with `CRISISMMD_RESULTS` and `CRISISMMD_CHECKPOINTS`,
 so re-run experiments are never mixed with the committed run log.
 
@@ -161,6 +167,7 @@ python scripts/extract_image_features.py   # frozen ResNet18 features -> cache/ 
 bash scripts/run_part_a.sh                 # Part A: 16 runs + summary
 FUSION=fusion_cnn bash scripts/run_part_b.sh   # Part B: 13 runs + summary
 bash scripts/run_part_c.sh                 # Part C1: 3 tuning + 9 final runs
+bash scripts/run_sensitivity.sh            # fixed settings, one change at a time: 27 runs, validation only
 python scripts/fusion_case_study.py --task A
 python scripts/part_b_analysis.py
 python scripts/part_c_analysis.py
