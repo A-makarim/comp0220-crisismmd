@@ -1,0 +1,47 @@
+{
+  "args": {
+    "task": "B",
+    "model": "fusion_cnn",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "run_type": "exploratory",
+    "class_weights": false,
+    "balanced_sampler": true,
+    "variant": "sampler",
+    "fraction": 1.0,
+    "max_epochs": 20,
+    "lr": 0.001,
+    "min_freq": 2,
+    "cnn_filters": 100,
+    "head_hidden": 256,
+    "dropout": 0.5,
+    "purpose": "sensitivity check (validation only)",
+    "reason": ""
+  },
+  "seed": 1,
+  "model_config": {
+    "embed_dim": 128,
+    "cnn_filters": 100,
+    "cnn_kernel_sizes": [
+      3,
+      4,
+      5
+    ],
+    "lstm_hidden": 150,
+    "head_hidden": 256,
+    "dropout": 0.5
+  },
+  "train_config": {
+    "lr": 0.001,
+    "batch_size": 64,
+    "max_epochs": 20,
+    "patience": 3,
+    "weight_decay": 0.0
+  },
+  "vocab_size": 5097,
+  "n_train": 6126,
+  "device": "cuda"
+}
