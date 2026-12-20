@@ -111,3 +111,62 @@ ended with:
 
 All 13 tables again had a largest difference of 0.0000, the same as with the newest package
 versions. This does not show that Python 3.10 works. I did not run `train` or `full` mode.
+
+## Training mode (`bash scripts/reproduce.sh train`)
+
+Same laptop. It has an NVIDIA RTX 4060 Laptop GPU, but I used the CPU build of PyTorch
+(Python 3.13.2, PyTorch 2.16.0), so the GPU was not used. The README results were made on a
+GPU with Python 3.10 and PyTorch 2.11.
+
+It took 25 min 32 s (45 runs, 19.8 min of training time by the run log). All training and
+analysis steps finished, but the final comparison failed with exit code 1 (tolerance 0.02):
+7 of the 13 tables differ by more than the tolerance, and `sensitivity.csv` is listed as
+missing, because `train` mode does not rebuild it. Last lines of the comparison:
+
+```
+summary_A.csv                    0.0093  ok
+summary_B.csv                    0.0263  DIFFERS at fusion_cnn_weighted / val_macro_f1_mean: 0.7086 vs 0.6823
+summary_C.csv                    0.0099  ok
+per_class_B.csv                  0.2500  DIFFERS at ('text_cnn', 'affected_individuals') / precision_mean: 0.0833 vs 0.3333
+affected_individuals_B.csv       4.0000  DIFFERS at fusion_cnn / seed_1: 0.0000 vs 4.0000
+weighting_shift_B.csv           31.0000  DIFFERS at ('not_humanitarian', np.int64(2)) / correct_weighted: 400.0000 vs 369.0000
+significance.csv                 0.0162  ok
+significance_C.csv               0.0250  DIFFERS at ('dropout_no_indicators - baseline', 'image_50') / ci95_high: 0.0391 vs 0.0141
+per_event.csv                    0.1241  DIFFERS at ('B', 'iraq_iran_earthquake') / fusion_cnn_weighted_mean: 0.6440 vs 0.7681
+calibration.csv                  1.1940  DIFFERS at ('A', 'text_bilstm', np.int64(1)) / temperature: 1.4650 vs 2.6590
+robustness.csv                   0.0194  ok
+affected_only_C.csv              0.0158  ok
+sensitivity.csv                          missing in reproduction
+shortcut_mora.csv                0.1491  DIFFERS at ('fusion_cnn', np.int64(1)) / flip_rate_token: 0.2803 vs 0.1312
+
+13 tables compared, tolerance 0.02: some values differ
+```
+
+Test macro-F1 (mean of seeds 0 to 2) stays within 0.009 of the committed value for every
+model, and fusion is still the best model in both parts. The order of the other models is not
+exactly the same: in Part A the image model scores 0.7922 here against 0.7872 committed, and
+the BiLSTM 0.7876 against 0.7969, so the two swap places.
+
+| Model | Part | Committed | Here |
+|---|---|---|---|
+| Text, TextCNN | A | 0.8039 | 0.7948 |
+| Text, BiLSTM | A | 0.7969 | 0.7876 |
+| Image | A | 0.7872 | 0.7922 |
+| Fusion, TextCNN | A | 0.8656 | 0.8637 |
+| Fusion, BiLSTM | A | 0.8602 | 0.8591 |
+| Text, TextCNN | B | 0.5552 | 0.5471 |
+| Image | B | 0.5983 | 0.5952 |
+| Fusion, cross-entropy | B | 0.6821 | 0.6776 |
+| Fusion, class-weighted | B | 0.7342 | 0.7266 |
+
+The larger differences are in quantities that depend on a few examples or on a fit.
+`affected_individuals` has only nine test tweets, and for `fusion_cnn` seed 1 the committed
+table has 0 correct and my run has 4. The calibration temperature and the `mora` flip rate
+also changed a lot. I ran `train` mode only once and did not test the cause myself.
+A-makarim tested it and reports that the differences are rounding differences between CPU
+and GPU that grow during training, that in double precision the two match, and that
+repeating a CPU run gives identical predictions.
+
+Other things that were confusing: the log has 193 scikit-learn FutureWarning lines that hide
+the progress lines, and `sensitivity.csv` shows "missing in reproduction" in `train` mode
+without explanation.
