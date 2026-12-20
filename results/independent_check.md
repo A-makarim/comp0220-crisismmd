@@ -56,7 +56,7 @@ Nothing failed. A few things were unclear:
   the original run log, not from this run.
 * The README says it was tested with Python 3.10. I used 3.13.2 and PyTorch 2.16, which are
   newer than the versions in `requirements-lock.txt`, and the results were still identical.
-* The quick run was done only once. I did not try the `train` or `full` modes.
+* The quick run was done only once. The `train` mode run is described in its own section below.
 
 ## Unit tests (`pytest`)
 
@@ -110,7 +110,7 @@ ended with:
 ```
 
 All 13 tables again had a largest difference of 0.0000, the same as with the newest package
-versions. This does not show that Python 3.10 works. I did not run `train` or `full` mode.
+versions. This does not show that Python 3.10 works.
 
 ## Training mode (`bash scripts/reproduce.sh train`)
 
