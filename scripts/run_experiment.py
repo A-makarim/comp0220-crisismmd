@@ -158,7 +158,8 @@ def run_one(args: argparse.Namespace, seed: int) -> None:
             params, train_time = count_trainable(model), result.train_time_s
             CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
             torch.save({"state_dict": model.state_dict(), "vocab": vocab.itos, "model": args.model,
-                        "task": args.task, "seed": seed}, CHECKPOINT_DIR / f"{run.experiment_id}.pt")
+                        "task": args.task, "seed": seed, "model_config": asdict(model_cfg)},
+                       CHECKPOINT_DIR / f"{run.experiment_id}.pt")
 
         metrics = {}
         for split in eval_splits:
