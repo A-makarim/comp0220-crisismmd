@@ -1,13 +1,13 @@
 # Independent check: `bash scripts/reproduce.sh train`
 
-Same laptop as the quick check (HP Victus 15-fb2xxx, AMD Ryzen 7 8845HS, 15.3 GB RAM, no
-NVIDIA GPU, Windows 11, Git Bash). Python 3.13.2, PyTorch 2.16.0 CPU build, fresh virtual
+Same laptop as the quick check (HP Victus 15-fb2xxx, AMD Ryzen 7 8845HS, 15.3 GB RAM,
+an NVIDIA RTX 4060 Laptop GPU that was not used, Windows 11, Git Bash). Python 3.13.2, PyTorch 2.16.0 CPU build, fresh virtual
 environment set up with the README "Setup" steps. The README results were made on a GPU
 with Python 3.10 and PyTorch 2.11.
 
 ## Time
 
-25 min 32 s from start to finish (45 runs, 20.5 min of training time by the run log). The
+25 min 32 s from start to finish (45 runs, 19.8 min of training time by the run log). The
 README says `full` mode takes about 20 minutes on an RTX 4050 and does not give a time for
 `train` mode on a CPU.
 
