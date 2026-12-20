@@ -799,7 +799,7 @@ full mode once, before adding the Part C control (43 runs in 19 minutes): becaus
 produce bit-identical predictions, and the nine result tables compared, including the
 counterfactual test, match exactly. Package versions are pinned.
 
-This holds only on the same GPU. On a second laptop without one, mean test macro-F1 stayed within
+This holds only on the same GPU. On the CPU of a second laptop, mean test macro-F1 stayed within
 0.009 of ours in Parts A and B, but 7 of 13 tables had a value more than 0.02 away. To find the
 cause we trained the weighted Part B model on both devices with two seeds: 55 and 84 of 998
 validation predictions changed. Sharing the dropout masks did not help (47 and 106), but in
