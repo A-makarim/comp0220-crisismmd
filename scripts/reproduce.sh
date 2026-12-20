@@ -65,7 +65,7 @@ train|full)
     FUSION=fusion_cnn bash scripts/run_part_b.sh
     step "Part C1"
     bash scripts/run_part_c.sh
-    TOL=${TOL:-0.02}     # GPU kernels are not bit-for-bit deterministic
+    TOL=${TOL:-0.02}     # rounding differs between devices, see scripts/device_check.py
     ;;
 *)
     echo "usage: bash scripts/reproduce.sh [quick|train|full]" >&2
