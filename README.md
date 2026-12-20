@@ -177,7 +177,7 @@ exactly: the predictions are bit-identical.
 
 Expect this only on the same GPU. Re-training on a laptop without one gave mean test macro-F1
 within 0.009 of ours in Parts A and B, but 7 of 13 tables had a value more than 0.02 away, so
-`train` ends with "some values differ" there. `scripts/device_check.py` traces this to rounding:
+`train` ends with "some values differ or are missing" there. `scripts/device_check.py` traces this to rounding:
 between GPU and CPU, 55 and 84 of 998 validation predictions change (two seeds), and none do in
 double precision (`results/tables/device_check.csv`).
 

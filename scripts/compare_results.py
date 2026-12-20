@@ -8,7 +8,10 @@ Usage:
     python scripts/compare_results.py results_repro            # against results/
     python scripts/compare_results.py results_repro --tol 0.02 # looser, e.g. for a full re-run
 
-Exit code 0 if every compared value is within the tolerance, 1 otherwise.
+    python scripts/compare_results.py results_repro --skip shortcut_mora.csv
+
+Exit code 0 if every table is there and within the tolerance, 1 otherwise. Tables named
+with --skip may be missing, for modes that do not rebuild them.
 """
 
 from __future__ import annotations
@@ -46,11 +49,13 @@ TABLES = {
 }
 
 
-def compare_table(name: str, ref_dir: Path, new_dir: Path, tol: float) -> tuple[str, float | None, bool]:
+def compare_table(name: str, ref_dir: Path, new_dir: Path, tol: float, skip: bool = False) -> tuple[str, float | None, bool]:
     keys, metrics = TABLES[name]
     ref_path, new_path = ref_dir / name, new_dir / name
     if not new_path.exists():
-        return "skipped (not rebuilt in this mode)", None, True
+        if skip:
+            return "skipped (not rebuilt in this mode)", None, True
+        return "MISSING", None, False
     ref = pd.read_csv(ref_path).set_index(keys)
     new = pd.read_csv(new_path).set_index(keys)
     missing = ref.index.difference(new.index)
@@ -79,6 +84,8 @@ def main() -> int:
     parser.add_argument("--reference", type=Path, default=ROOT / "results")
     parser.add_argument("--tol", type=float, default=0.005,
                         help="largest allowed absolute difference (default 0.005)")
+    parser.add_argument("--skip", nargs="*", default=[], choices=list(TABLES), metavar="TABLE",
+                        help="tables that may be missing from the reproduction")
     args = parser.parse_args()
 
     ref_dir, new_dir = args.reference / "tables", args.reproduction / "tables"
@@ -87,12 +94,12 @@ def main() -> int:
     for name in TABLES:
         if not (ref_dir / name).exists():
             continue
-        status, worst, ok = compare_table(name, ref_dir, new_dir, args.tol)
+        status, worst, ok = compare_table(name, ref_dir, new_dir, args.tol, name in args.skip)
         compared += worst is not None
         all_ok &= ok
         print(f"{name:28s} {'' if worst is None else f'{worst:10.4f}':>10s}  {status}")
     print(f"\n{compared} tables compared, tolerance {args.tol}: "
-          f"{'all within tolerance' if all_ok else 'some values differ'}")
+          f"{'all within tolerance' if all_ok else 'some values differ or are missing'}")
     return 0 if all_ok and compared else 1
 
 

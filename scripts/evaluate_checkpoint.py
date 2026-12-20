@@ -32,7 +32,8 @@ def main() -> None:
     ckpt = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
     task = get_task(ckpt["task"])
     vocab = Vocabulary(ckpt["vocab"])
-    model = build_model(ckpt["model"], len(vocab), len(task.classes), ModelConfig())
+    model = build_model(ckpt["model"], len(vocab), len(task.classes),
+                        ModelConfig(**ckpt.get("model_config", {})))  # older checkpoints use the defaults
     model.load_state_dict(ckpt["state_dict"])
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

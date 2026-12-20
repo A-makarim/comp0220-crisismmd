@@ -109,6 +109,7 @@ def main() -> None:
             for c in CONDITIONS for s in SEEDS]
     rows.append(compare("CPU vs CPU, normal", 0, run_path("normal", "cpu", 0), run_path("normal", "cpu_repeat", 0)))
     table = pd.DataFrame(rows)
+    TABLES_DIR.mkdir(parents=True, exist_ok=True)
     table.to_csv(TABLES_DIR / "device_check.csv", index=False)
     print(table.to_string(index=False))
 

@@ -31,3 +31,9 @@ def test_remove_random_tokens_keeps_the_protected_token():
 
 def test_append_token():
     assert tokenize(append_token(TWEET, "mora")) == [*tokenize(TWEET), "mora"]
+
+
+def test_edits_keep_an_rt_that_becomes_the_first_token():
+    assert tokenize(remove_token("mora RT roads flooded", "mora")) == ["rt", "roads", "flooded"]
+    assert tokenize(as_tokens_text("RT rt roads")) == tokenize("RT rt roads") == ["rt", "roads"]
+    assert tokenize(append_token("RT rt roads", "mora")) == ["rt", "roads", "mora"]

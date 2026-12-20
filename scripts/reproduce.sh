@@ -84,8 +84,10 @@ step "analyses"
 "$PY" scripts/calibration_analysis.py
 "$PY" scripts/robustness_checks.py
 if [[ "$MODE" == quick ]]; then
+    SKIP=shortcut_mora.csv
     "$PY" scripts/sensitivity_summary.py   # its 27 runs are not repeated by the other modes
 else
+    SKIP=sensitivity.csv
     "$PY" scripts/shortcut_test.py         # needs the checkpoints of every run
 fi
 if [[ "$MODE" == full ]]; then
@@ -94,4 +96,4 @@ fi
 "$PY" scripts/environmental_report.py
 
 step "comparison with the committed results (tolerance $TOL)"
-"$PY" scripts/compare_results.py "$OUT" --tol "$TOL"
+"$PY" scripts/compare_results.py "$OUT" --tol "$TOL" --skip "$SKIP"
