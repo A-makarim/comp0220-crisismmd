@@ -39,8 +39,8 @@ imbalanced Part B, an inverse-frequency class-weighted loss raises macro-F1 furt
 0.734; almost all of this gain comes from the rarest class, of which it finds four of nine
 test examples. As a research extension we test whether modality dropout makes fusion robust
 to missing inputs. On affected examples it gains 1.1 points with availability
-indicators, which is not significant, and 1.5 points without them, which is; switching to a single-modality
-model works equally well. Further analyses show that the better single modality depends on the
+indicators, which is not significant, and 1.5 points without them in a control we added
+afterwards; switching to a single-modality model works equally well. Further analyses show that the better single modality depends on the
 disaster event and that the text models exploit an event-specific keyword. The 79 logged runs
 consumed 19.7\,Wh, plus 23.7\,Wh for checking reproducibility; caching
 the image features kept this low.
@@ -358,7 +358,7 @@ models are less affected (12\% text, 7\% fusion). The
 image branch therefore does not protect the CNN fusion model from the cue. Deleting the
 word from the 71 test tweets that contain it lowers the mean probability of \emph{not
 informative} from 0.91 to 0.75, whereas deleting random tokens changes nothing, yet most
-of these tweets stay correctly classified and test macro-F1 moves by less than 0.005. The
+of these tweets stay correctly classified and test macro-F1 moves by at most 0.007 (mean 0.003). The
 shortcut thus barely inflates our test scores; the risk lies in deployment, where the
 word can appear in tweets about other disasters.
 
@@ -731,10 +731,9 @@ C & Dropout, no indicators & 0.845 & 0.90\,Wh & 0.20\,g & 938 & \\
 \paragraph{Relationship with model performance.} Table~\ref{tab:envmodel} and
 Fig.~\ref{fig:envperf} relate performance to energy for three seeds of each configuration. The image model is by far
 the most energy-efficient (3{,}415 macro-F1 per kWh on Part A), because it only trains a
-small head on cached features. On Part A, fusion is \emph{cheaper} than the text model
-(0.56 vs 0.61\,Wh for three seeds) while scoring 6.2 points higher, because it converges
-and stops earlier (the re-run gave the same order); its marginal carbon cost
-over the best unimodal model is therefore negative. Swapping in the BiLSTM uses 33\% more energy for a lower score, so it is environmentally dominated. On Part B, class
+small head on cached features. On Part A, fusion used slightly less energy than the text model
+(0.56 vs 0.61\,Wh for three seeds) while scoring 6.2 points higher, because it stops earlier;
+the gap is within session-to-session variation, so the two cost about the same. Swapping in the BiLSTM uses 33\% more energy for a lower score, so it is environmentally dominated. On Part B, class
 weighting costs 0.17\,Wh more than plain fusion (training runs longer before stopping)
 for 5.2 macro-F1 points, about 0.007\,gCO$_2$e per
 point. Training the fusion model on the CPU instead of the GPU took 76\,s instead of 11\,s and 3.5
@@ -779,14 +778,12 @@ Large (100$\times$) & 960{,}100 & 79 & 1{,}974\,Wh & 7.6\,Wh & 1{,}982\,Wh & 431
 
 \paragraph{Mitigation and reflection.} Three decisions kept the footprint small without
 weakening the study. (1)~\emph{Caching frozen image features}: encoding the 12{,}708
-images once cost 1.26\,Wh, whereas re-encoding the training and validation images in
-every epoch would have cost about 1.1\,Wh per Part A epoch, or around 470\,Wh over the 472 epochs of
-our image-based runs, more than 20 times the energy of the study. (2)~\emph{Smoke tests on 10\% of the data before full runs} caught a
-cache-loading bug in seconds; the two failed runs cost 0.09\,Wh together. (3)~\emph{Running all
-seeds of a configuration in one process} avoided repeated start-up. The
-sensitivity check could have started with one seed per setting, which would have saved part of its
-6\,Wh. We did not cut seeds or ablations to lower the footprint, since that would have weakened
-the conclusions.
+images once cost 1.26\,Wh, whereas re-encoding them in every epoch would have cost about 1.1\,Wh per Part A and 0.7\,Wh per Part B epoch, or around
+470\,Wh over our 472 image-based epochs, more than 20 times the energy of the study. (2)~\emph{Smoke tests on 10\% of the data} caught a
+cache-loading bug; the two failed runs cost 0.09\,Wh. (3)~\emph{Running all
+seeds of a configuration in one process} avoided repeated start-up. Starting the
+sensitivity check with one seed per setting would have saved part of its 6\,Wh; we did not cut
+seeds or ablations, as that would weaken the conclusions.
 
 % ---------------------------------------------------------------------------
 \section{Reproducibility}
@@ -819,7 +816,8 @@ mix events, so the models can exploit event-specific cues such as the \emph{Mora
 keyword; a cross-event evaluation (the brief's option C2) would measure transfer to new
 disasters. Pretrained language models or stronger image encoders than a frozen ResNet18 would likely
 raise both unimodal baselines. Single-label
-annotation ignores multi-label content, and some Part B labels look doubtful (Section~\ref{sec:partB}).
+annotation ignores multi-label content, and some Part B labels look doubtful (Section~\ref{sec:partB}). In Part C the head's first dropout layer also drops the availability indicators half the
+time, which may be why they did not help.
 
 % ---------------------------------------------------------------------------
 \section{Conclusion}
