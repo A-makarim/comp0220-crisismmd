@@ -107,7 +107,7 @@ On the examples that actually lost a modality (`results/tables/affected_only_C.c
 79 logged runs used 19.74 Wh measured with CodeCarbon (4.29 gCO2e, range 2.4-5.9 g), plus an
 estimated upper bound of 7.6 Wh of start-up overhead outside the measured windows.
 Development was the largest stage (39%), mostly the sensitivity check; final training was 24%.
-Repeating the whole pipeline once to verify it used another 11.59 Wh.
+Repeating the whole pipeline once to verify it used another 11.59 Wh, and the CPU/GPU check 12.07 Wh.
 
 Figures: [`results/figures/`](results/figures/); tables: [`results/tables/`](results/tables/).
 
@@ -173,7 +173,15 @@ and lists any value that differs by more than the tolerance (0.0005 for `quick`,
 for the other two, since GPU kernels can differ between machines). On our laptop the `full` mode
 re-trained 43 runs in 19 minutes (11.6 Wh, logged in
 `results/runs/verification_runs.csv`) and reproduced all nine tables compared
-exactly: the predictions are bit-identical. Any script can be
+exactly: the predictions are bit-identical.
+
+Expect this only on the same GPU. Re-training on a laptop without one gave mean test macro-F1
+within 0.009 of ours in Parts A and B, but 7 of 13 tables had a value more than 0.02 away, so
+`train` ends with "some values differ" there. `scripts/device_check.py` traces this to rounding:
+between GPU and CPU, 55 and 84 of 998 validation predictions change (two seeds), and none do in
+double precision (`results/tables/device_check.csv`).
+
+Any script can be
 pointed at another output directory with `CRISISMMD_RESULTS` and `CRISISMMD_CHECKPOINTS`,
 so re-run experiments are never mixed with the committed run log.
 
@@ -195,6 +203,7 @@ python scripts/per_event_analysis.py     # per-event scores + bootstrap CIs (~1 
 python scripts/robustness_checks.py      # simpler alternatives, near-duplicate images (~30 s CPU)
 python scripts/shortcut_test.py          # counterfactual test of the mora shortcut (~2 min GPU)
 python scripts/calibration_analysis.py   # ECE, temperature scaling, reliability diagrams (~10 s CPU)
+python scripts/device_check.py           # CPU against GPU training: rebuilds the table from the saved runs
 pytest                                     # unit tests
 ```
 
