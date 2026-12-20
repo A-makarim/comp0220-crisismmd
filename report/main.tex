@@ -495,6 +495,13 @@ definitions overlap most. Fig.~\ref{fig:errorsB} shows four characteristic error
         scenes, and news-headline phrasing occurs in both classes.
 \end{enumerate}
 
+\paragraph{Manual check.} One of us (O.J.) gave a main reason to a random 60 of the 161 errors
+(\texttt{results/annotations/errors\_B\_manual.csv}). In 22 the gold label looked doubtful,
+including nine tweets about people helping (a chef cooking for wildfire victims, a charity
+concert) labelled \emph{not\_humanitarian}. Seven fitted two classes, 9 were misled by words (a
+racing driver called Harvey), 6 had an uninformative photo, 2 were unclear and only 14 were clear
+model mistakes, so label noise and overlapping classes probably explain much of the remaining error.
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{errors_B.png}
