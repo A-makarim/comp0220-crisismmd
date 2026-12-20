@@ -42,7 +42,7 @@ to missing inputs. On affected examples it gains 1.1 points with availability
 indicators, which is not significant, and 1.5 points without them, which is; switching to a single-modality
 model works equally well. Further analyses show that the better single modality depends on the
 disaster event and that the text models exploit an event-specific keyword. The 79 logged runs
-consumed 19.7\,Wh, plus 11.6\,Wh for one complete re-run to verify reproducibility; caching
+consumed 19.7\,Wh, plus 23.7\,Wh for checking reproducibility; caching
 the image features kept this low.
 \end{abstract}
 
@@ -673,14 +673,15 @@ Failed & 2 & 7\,s & 0.09\,Wh & 0.02\,g & $<$1\%\\
 Total measured & 79 & 1{,}269\,s & 19.74\,Wh & 4.29\,g & \\
 Start-up overhead (est.) & & 489\,s & $\leq$7.60\,Wh & $\leq$1.65\,g & \\
 Verification re-run & 43 & 758\,s & 11.59\,Wh & 2.52\,g & \\
-Measured, with re-run & 122 & 2{,}027\,s & 31.33\,Wh & 6.81\,g & \\
+CPU/GPU check & 20 & 551\,s & 12.07\,Wh & 2.62\,g & \\
+Measured, with checks & 142 & 2{,}578\,s & 43.40\,Wh & 9.44\,g & \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \paragraph{Energy and emissions.} Table~\ref{tab:envstage} and Fig.~\ref{fig:envstage}
-break down the 19.74\,Wh measured for the study, or 4.29\,gCO$_2$e (range 2.45--5.92\,g). Repeating the whole
-pipeline once to verify reproducibility cost a further 11.59\,Wh. Scoring the test set takes
+break down the 19.74\,Wh measured for the study, or 4.29\,gCO$_2$e (range 2.45--5.92\,g). The reproducibility
+checks in Section~\ref{sec:repro} cost more than this, 23.66\,Wh. Scoring the test set takes
 under a second within each run; the evaluation row is the two shortcut tests.
 Development is the largest contributor (39\%), mostly the sensitivity check
 (6.0\,Wh), followed by final training of Parts A and B (24\%) and Part C (19\%; its three tuning runs
@@ -786,19 +787,24 @@ the conclusions.
 
 The repository contains the code, unit tests and all results: the run log, per-run
 configurations, learning curves, per-example predictions, tables and figures. The
-README lists the exact commands, from the checksum-verified data download to each part's
-experiments, with the hardware and software versions. The selected
+README lists the exact commands and the hardware and software versions. The selected
 checkpoint of each compulsory task (the median-validation seed) is included, and an
 evaluation script reproduces its logged test macro-F1 exactly (0.8653 for Part A, 0.7289
-for Part B). The cached image features are included too, so
-the checkpoints can be evaluated without downloading the images. One script,
+for Part B). The cached image features are included too. One script,
 \texttt{reproduce.sh}, either rebuilds the result tables from the saved run log and predictions
-(about 4 minutes on a CPU), retrains the final models from the cached features, or repeats the
+(a few minutes on a CPU), retrains the final models from the cached features, or repeats the
 whole pipeline from the download. Each mode writes to a separate directory and compares the new
 tables with the committed ones; the first reproduces all the tables it covers exactly. We ran the
 full mode once, before adding the Part C control (43 runs in 19 minutes): because every seed fixes Python, NumPy, PyTorch and cuDNN, the retrained models
 produce bit-identical predictions, and the nine result tables compared, including the
 counterfactual test, match exactly. Package versions are pinned.
+
+This holds only on the same GPU. On a second laptop without one, mean test macro-F1 stayed within
+0.009 of ours in Parts A and B, but 7 of 13 tables had a value more than 0.02 away. To find the
+cause we trained the weighted Part B model on both devices with two seeds: 55 and 84 of 998
+validation predictions changed. Sharing the dropout masks did not help (47 and 106), but in
+double precision none changed, so the cause is rounding that differs between devices and grows
+during training.
 
 % ---------------------------------------------------------------------------
 \section{Limitations and future work}
@@ -811,8 +817,6 @@ disasters. The frozen ResNet18 features are not adapted to disaster imagery, and
 text encoders learn embeddings from fewer than 10k tweets; pretrained language models
 or stronger frozen image encoders would likely raise both unimodal baselines. Single-label
 annotation ignores genuinely multi-label content (error 2 in Fig.~\ref{fig:errorsB}).
-Finally, the energy figures are partly modelled by CodeCarbon and come from one laptop,
-so they are indicative rather than exact.
 
 % ---------------------------------------------------------------------------
 \section{Conclusion}
@@ -826,8 +830,8 @@ finds more rescue tweets, at the cost of more false alarms. Modality dropout giv
 input is missing, significant only in the comparison without availability indicators, and no larger than that of
 switching to a single-modality model. The per-event and counterfactual analyses add two caveats:
 part of the fusion gain comes from using the better modality for each event, and the
-text models rely on an event keyword that would not help on a new disaster. Caching frozen features kept the whole study, including
-all development runs, to about 20\,Wh.
+text models rely on an event keyword that would not help on a new disaster. Caching frozen features kept the study, including
+development, to about 20\,Wh before the reproducibility checks.
 
 % ---------------------------------------------------------------------------
 \section*{Contributions}
