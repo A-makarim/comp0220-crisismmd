@@ -5,7 +5,7 @@ Run on a different machine from the one the results were made on, following the
 
 ## Machine
 
-* Laptop: HP Victus 15-fb2xxx, AMD Ryzen 7 8845HS, 15.3 GB RAM, no NVIDIA GPU used
+* Laptop: HP Victus 15-fb2xxx, AMD Ryzen 7 8845HS, 15.3 GB RAM, NVIDIA RTX 4060 Laptop GPU (not used: all runs used the CPU build of PyTorch)
 * OS: Windows 11 Home, commands run in Git Bash
 * Python 3.13.2 (the README was tested with 3.10)
 * PyTorch 2.16.0 CPU build, torchvision 0.29.2 CPU build, installed from the CPU index
