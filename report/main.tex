@@ -792,53 +792,48 @@ the conclusions.
 \section{Reproducibility}
 \label{sec:repro}
 
-The repository contains the code, unit tests and all results: the run log, per-run
-configurations, learning curves, per-example predictions, tables and figures. The
-README lists the exact commands and the hardware and software versions. The selected
-checkpoint of each compulsory task (the median-validation seed) is included, and an
-evaluation script reproduces its logged test macro-F1 exactly (0.8653 for Part A, 0.7289
-for Part B). The cached image features are included too. One script,
+The repository contains the code, unit tests, cached image features and all results (run
+log, configurations, learning curves, per-example predictions, tables and figures); the
+README lists the commands and versions. The checkpoint of the median-validation seed of each
+compulsory task reproduces its logged test macro-F1 exactly (0.8653 for A, 0.7289 for B). One script,
 \texttt{reproduce.sh}, either rebuilds the result tables from the saved run log and predictions
 (a few minutes on a CPU), retrains the final models from the cached features, or repeats the
 whole pipeline from the download. Each mode writes to a separate directory and compares the new
-tables with the committed ones; the first reproduces all the tables it covers exactly. We ran the
-full mode once, before adding the Part C control (43 runs in 19 minutes): because every seed fixes Python, NumPy, PyTorch and cuDNN, the retrained models
-produce bit-identical predictions, and the nine result tables compared, including the
-counterfactual test, match exactly. Package versions are pinned.
+tables with the committed ones; the first reproduces all its tables exactly. Package versions
+are pinned. We ran the full mode once, before adding the Part C control (43 runs in 19 minutes):
+because every seed fixes Python, NumPy, PyTorch and cuDNN, the predictions were bit-identical and
+all nine tables matched exactly.
 
 This holds only on the same GPU. On the CPU of a second laptop, mean test macro-F1 stayed within
-0.009 of ours in Parts A and B, but 7 of 13 tables had a value more than 0.02 away. To find the
-cause we trained the weighted Part B model on both devices with two seeds: 55 and 84 of 998
-validation predictions changed. Sharing the dropout masks did not help (47 and 106), but in
-double precision none changed, so the cause is rounding that differs between devices and grows
-during training.
+0.009 of ours, but 7 of 13 tables had a value more than 0.02 away. Training the weighted Part B
+model on both devices (two seeds) changed 55 and 84 of 998 validation predictions, 47 and 106 with
+shared dropout masks, and none in double precision: the cause is rounding that differs between
+devices and grows during training.
 
 % ---------------------------------------------------------------------------
 \section{Limitations and future work}
 
-Our conclusions are limited in several ways. The test set for the rarest humanitarian
+The test set for the rarest humanitarian
 class has nine examples, so its F1 and our imbalance conclusions are noisy. All splits
 mix events, so the models can exploit event-specific cues such as the \emph{Mora}
 keyword; a cross-event evaluation (the brief's option C2) would measure transfer to new
-disasters. The frozen ResNet18 features are not adapted to disaster imagery, and the
-text encoders learn embeddings from fewer than 10k tweets; pretrained language models
-or stronger frozen image encoders would likely raise both unimodal baselines. Single-label
-annotation ignores genuinely multi-label content (error 2 in Fig.~\ref{fig:errorsB}).
+disasters. Pretrained language models or stronger image encoders than a frozen ResNet18 would likely
+raise both unimodal baselines. Single-label
+annotation ignores multi-label content, and some Part B labels look doubtful (Section~\ref{sec:partB}).
 
 % ---------------------------------------------------------------------------
 \section{Conclusion}
 
-On CrisisMMD, late fusion of a frozen ResNet18 and a small text encoder clearly beats
-either modality alone: 6.2 macro-F1 points on the binary task and 8.4 points on the
-five-class task, consistently across seeds. The TextCNN and BiLSTM cannot be separated
-statistically, and the TextCNN is cheaper. On the imbalanced humanitarian task, class
+On CrisisMMD, late fusion of a frozen ResNet18 and a small text encoder beats either modality
+alone by 6.2 macro-F1 points on the binary task and 8.4 on the five-class task. TextCNN and BiLSTM cannot be separated
+statistically. On the imbalanced humanitarian task, class
 weighting makes the model find four of the nine rarest test examples instead of at most three, and
 finds more rescue tweets, at the cost of more false alarms. Modality dropout gives a small gain when an
 input is missing, significant only in the comparison without availability indicators, and no larger than that of
 switching to a single-modality model. The per-event and counterfactual analyses add two caveats:
 part of the fusion gain comes from using the better modality for each event, and the
-text models rely on an event keyword that would not help on a new disaster. Caching frozen features kept the study, including
-development, to about 20\,Wh before the reproducibility checks.
+text models rely on an event keyword that would not help on a new disaster. The study used
+about 20\,Wh, plus the reproducibility checks.
 
 % ---------------------------------------------------------------------------
 \section*{Contributions}
