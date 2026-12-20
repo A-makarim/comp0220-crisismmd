@@ -1,0 +1,10 @@
+comparison,seed,n_val,changed_predictions,max_probability_diff
+"GPU vs CPU, normal",0,998,55,0.672542
+"GPU vs CPU, normal",1,998,84,0.669873
+"GPU vs CPU, no_dropout",0,998,19,0.208506
+"GPU vs CPU, no_dropout",1,998,28,0.554646
+"GPU vs CPU, same_masks",0,998,47,0.412153
+"GPU vs CPU, same_masks",1,998,106,0.77646
+"GPU vs CPU, same_masks_double",0,998,0,0.0
+"GPU vs CPU, same_masks_double",1,998,0,0.0
+"CPU vs CPU, normal",0,998,0,0.0
