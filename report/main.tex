@@ -646,7 +646,9 @@ first debug run to the final results: feature extraction, debug, exploratory, fi
 failed runs, evaluation and the Part C extension. It excludes downloading the data,
 hardware manufacture, report writing, plotting, and the bootstrap and calibration scripts, which
 need a few CPU minutes on saved predictions. All runs in these totals used one laptop (NVIDIA RTX
-4050 Laptop GPU, 6\,GB; Intel Core i5-13500HX; 46\,GB RAM; Windows 11). Each run is
+4050 Laptop GPU, 6\,GB; Intel Core i5-13500HX; 46\,GB RAM; Windows 11). One co-author also reproduced the training pipeline on a
+second laptop (CPU build; 45 runs, Section~\ref{sec:repro}); these runs are excluded from the
+totals above. Each run is
 wrapped in a logger that records the fields required by the guidance and measures energy
 with CodeCarbon~\cite{codecarbon} (offline, country GBR). GPU power is measured through
 NVML, while CPU and RAM power are modelled from hardware characteristics. Emissions use
