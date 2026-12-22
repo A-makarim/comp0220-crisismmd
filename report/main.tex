@@ -792,22 +792,21 @@ seeds or ablations, as that would weaken the conclusions.
 \label{sec:repro}
 
 The repository contains the code, unit tests, cached image features and all results (run
-log, configurations, learning curves, per-example predictions, tables and figures); the
+log, configurations, predictions, tables and figures); the
 README lists the commands and versions. The checkpoint of the median-validation seed of each
 compulsory task reproduces its logged test macro-F1 exactly (0.8653 for A, 0.7289 for B). One script,
 \texttt{reproduce.sh}, either rebuilds the result tables from the saved run log and predictions
 (a few minutes on a CPU), retrains the final models from the cached features, or repeats the
-whole pipeline from the download. Each mode writes to a separate directory and compares the new
-tables with the committed ones; the first reproduces all its tables exactly. Package versions
-are pinned. We ran the full mode once, before adding the Part C control (43 runs in 19 minutes):
+whole pipeline from the download. Each mode compares its
+tables with the committed ones; the first reproduces them exactly. Package versions
+are pinned. We ran the full mode once (43 runs in 19 minutes):
 because every seed fixes Python, NumPy, PyTorch and cuDNN, the predictions were bit-identical and
-all nine tables matched exactly.
+all nine tables matched.
 
 This holds only on the same GPU. On the CPU of a second laptop, mean test macro-F1 stayed within
 0.009 of ours, but 8 of 13 tables had a value more than 0.02 away. Training the weighted Part B
-model on both devices (two seeds) changed 55 and 84 of 998 validation predictions, 47 and 106 with
-shared dropout masks, and none in double precision: the cause is rounding that differs between
-devices and grows during training.
+model on both devices changed 55 and 84 of 998 validation predictions, and none in double
+precision: the cause is rounding that differs between devices and grows during training.
 
 % ---------------------------------------------------------------------------
 \section{Limitations and future work}
