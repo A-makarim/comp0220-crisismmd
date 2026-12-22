@@ -120,7 +120,7 @@ GPU with Python 3.10 and PyTorch 2.11.
 
 It took 25 min 32 s (45 runs, 19.8 min of training time by the run log). All training and
 analysis steps finished, but the final comparison failed with exit code 1 (tolerance 0.02):
-7 of the 13 tables differ by more than the tolerance, and `sensitivity.csv` is listed as
+8 of the 13 tables differ by more than the tolerance, and `sensitivity.csv` is listed as
 missing, because `train` mode does not rebuild it. Last lines of the comparison:
 
 ```

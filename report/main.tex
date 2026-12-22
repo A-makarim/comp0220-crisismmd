@@ -645,7 +645,7 @@ switching between two single-modality models.
 first debug run to the final results: feature extraction, debug, exploratory, final and
 failed runs, evaluation and the Part C extension. It excludes downloading the data,
 hardware manufacture, report writing, plotting, and the bootstrap and calibration scripts, which
-need a few CPU minutes on saved predictions. All runs used one laptop (NVIDIA RTX
+need a few CPU minutes on saved predictions. All runs in these totals used one laptop (NVIDIA RTX
 4050 Laptop GPU, 6\,GB; Intel Core i5-13500HX; 46\,GB RAM; Windows 11). Each run is
 wrapped in a logger that records the fields required by the guidance and measures energy
 with CodeCarbon~\cite{codecarbon} (offline, country GBR). GPU power is measured through
@@ -802,7 +802,7 @@ because every seed fixes Python, NumPy, PyTorch and cuDNN, the predictions were 
 all nine tables matched exactly.
 
 This holds only on the same GPU. On the CPU of a second laptop, mean test macro-F1 stayed within
-0.009 of ours, but 7 of 13 tables had a value more than 0.02 away. Training the weighted Part B
+0.009 of ours, but 8 of 13 tables had a value more than 0.02 away. Training the weighted Part B
 model on both devices (two seeds) changed 55 and 84 of 998 validation predictions, 47 and 106 with
 shared dropout masks, and none in double precision: the cause is rounding that differs between
 devices and grows during training.
@@ -847,7 +847,7 @@ the manual error analysis of 60 Part B errors (Section~\ref{sec:partB}). Both
 authors present their own sections in the video and reviewed and approved the
 final report.
 
-\paragraph{AI use declaration (Category 2)} Generative AI tools were used in an
+\paragraph{AI use declaration (Category 2)} Generative AI assistants (Claude, by Anthropic, and Codex, by OpenAI) were used in an
 assistive role, to support debugging, code review, drafting and proofreading. All
 methods, experiments, analysis and final content were designed, verified and are
 understood by the authors, who take full responsibility for the submitted work.
